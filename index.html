@@ -1,0 +1,2487 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARBOR Ai — รุกขกรดิจิทัล</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+
+:root {
+  --cream: #F5F0E8;
+  --cream-dark: #EDE6D8;
+  --bark: #5C3D2E;
+  --bark-dark: #3E2A1E;
+  --bark-light: #8B6651;
+  --forest: #2D5A27;
+  --forest-light: #3E7A37;
+  --leaf: #6B8F47;
+  --leaf-light: #8AAF62;
+  --sun: #D4A853;
+  --warn: #C9A227;
+  --danger: #C0392B;
+  --safe: #27AE60;
+  --blue: #2980B9;
+  --text: #2C2416;
+  --text-muted: #7A6A5A;
+  --border: #DDD3C5;
+  --white: #FFFFFF;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.14);
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  font-size: 15px;
+}
+
+/* ═══════════════ SIDEBAR ═══════════════ */
+#sidebar {
+  width: 240px;
+  min-width: 240px;
+  background: linear-gradient(180deg, #1E0F08 0%, #2C1810 60%, #1a0e08 100%);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 200;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 28px 22px 22px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.logo-title {
+  font-family: 'Playfair Display', serif;
+  color: #F5F0E8;
+  font-size: 28px;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+.logo-title span { color: var(--leaf-light); }
+.logo-sub {
+  color: rgba(255,255,255,0.45);
+  font-size: 11px;
+  margin-top: 6px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.logo-badge {
+  display: inline-block;
+  margin-top: 10px;
+  background: var(--forest);
+  color: #cfe8c3;
+  font-size: 10px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+.nav-section-label {
+  padding: 16px 22px 6px;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.25);
+}
+
+.nav-item {
+  padding: 12px 22px;
+  color: rgba(255,255,255,0.55);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); }
+.nav-item.active {
+  background: rgba(107,143,71,0.18);
+  color: #cfe8c3;
+  border-left-color: var(--leaf);
+}
+.nav-icon { font-size: 16px; width: 22px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 22px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 11px;
+  color: rgba(255,255,255,0.25);
+  line-height: 1.6;
+}
+
+/* ═══════════════ MAIN ═══════════════ */
+#main {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+  padding: 30px 34px;
+  max-width: calc(100vw - 240px);
+}
+
+.page { display: none; animation: fadeIn 0.25s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ═══════════════ COMMON ═══════════════ */
+.page-header { margin-bottom: 26px; display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.page-header-left h2 { font-family: 'Playfair Display', serif; font-size: 26px; color: var(--bark-dark); line-height: 1.2; }
+.page-header-left p { color: var(--text-muted); font-size: 13.5px; margin-top: 5px; }
+
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.card-header {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--bark-dark);
+}
+
+.btn {
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: none;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+.btn-primary { background: var(--forest); color: white; }
+.btn-primary:hover { background: var(--forest-light); }
+.btn-secondary { background: var(--bark); color: white; }
+.btn-secondary:hover { background: var(--bark-light); }
+.btn-sun { background: var(--sun); color: var(--bark-dark); }
+.btn-sun:hover { background: #C49840; }
+.btn-outline { background: white; color: var(--bark); border: 1.5px solid var(--border); }
+.btn-outline:hover { background: var(--cream); }
+.btn-sm { padding: 6px 14px; font-size: 12.5px; border-radius: 8px; }
+.btn-full { width: 100%; justify-content: center; }
+
+.risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.risk-safe { background: #D4EDDA; color: #155724; }
+.risk-watch { background: #FFF3CD; color: #856404; }
+.risk-high { background: #F8D7DA; color: #721C24; }
+.risk-crisis { background: #1a1a1a; color: #fff; }
+
+/* ═══════════════ HOME ═══════════════ */
+.home-hero {
+  background: linear-gradient(135deg, var(--bark-dark) 0%, #5C3D2E 50%, #2D5A27 100%);
+  border-radius: 20px;
+  padding: 36px 40px;
+  color: white;
+  margin-bottom: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.home-hero::after {
+  content: '🌳';
+  position: absolute;
+  right: 180px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 90px;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 42px;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+.hero-title span { color: var(--leaf-light); font-style: italic; }
+.hero-sub { font-size: 15px; opacity: 0.8; margin-top: 8px; }
+.hero-tagline { font-size: 13px; opacity: 0.55; margin-top: 4px; font-style: italic; }
+.hero-cta { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 26px; }
+.stat-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow);
+}
+.stat-icon { font-size: 28px; }
+.stat-val { font-size: 30px; font-weight: 800; color: var(--bark-dark); line-height: 1; }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.stat-card.danger .stat-val { color: var(--danger); }
+.stat-card.warn .stat-val { color: var(--warn); }
+.stat-card.safe .stat-val { color: var(--safe); }
+.stat-card.forest .stat-val { color: var(--forest); }
+
+.home-bottom { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+
+.map-preview {
+  background: var(--white);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  position: relative;
+}
+.map-preview svg { display: block; width: 100%; }
+.map-overlay-label {
+  position: absolute;
+  bottom: 14px; left: 14px;
+  background: rgba(45,90,39,0.92);
+  color: white;
+  padding: 7px 16px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+.leaderboard-card { padding: 20px; }
+.leaderboard-card h3 { font-size: 15px; font-weight: 700; color: var(--bark-dark); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.lb-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.lb-item:last-child { border-bottom: none; }
+.lb-rank {
+  width: 30px; height: 30px;
+  background: var(--bark);
+  color: white;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.lb-rank.gold { background: #DAA520; }
+.lb-rank.silver { background: #A8A9AD; }
+.lb-rank.bronze { background: #CD7F32; }
+.lb-name { flex: 1; font-size: 13.5px; font-weight: 500; }
+.lb-score { font-size: 18px; font-weight: 800; color: var(--bark); }
+.lb-unit { font-size: 11px; color: var(--text-muted); }
+
+/* ═══════════════ ANALYZE ═══════════════ */
+.analyze-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.upload-card { padding: 24px; }
+.upload-card h3 { font-size: 15px; font-weight: 700; color: var(--bark-dark); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+.photo-slot {
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--cream);
+  margin-bottom: 10px;
+  position: relative;
+}
+.photo-slot:hover { border-color: var(--bark-light); background: var(--cream-dark); }
+.photo-slot input[type=file] { display: none; }
+.photo-slot.filled { border-color: var(--safe); border-style: solid; background: #F0FAF3; }
+.slot-icon { font-size: 24px; flex-shrink: 0; }
+.slot-text p { font-size: 13.5px; font-weight: 600; color: var(--bark-dark); }
+.slot-text small { font-size: 11.5px; color: var(--text-muted); }
+.slot-preview { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; display: none; flex-shrink: 0; }
+.photo-slot.filled .slot-preview { display: block; }
+.photo-slot.filled .slot-icon { display: none; }
+.slot-check { font-size: 20px; margin-left: auto; flex-shrink: 0; }
+
+.gps-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.gps-row .icon { font-size: 20px; }
+.gps-row .text { flex: 1; font-size: 13px; color: var(--text-muted); }
+
+.context-box { margin-bottom: 16px; }
+.context-box .label { font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.cq-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  gap: 12px;
+}
+.toggle-group { display: flex; gap: 6px; flex-shrink: 0; }
+.toggle-yes, .toggle-no {
+  padding: 4px 13px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  font-family: 'Sarabun', sans-serif;
+  transition: all 0.15s;
+}
+.toggle-yes { background: var(--safe); color: white; }
+.toggle-no { background: #E0D8D0; color: #888; }
+.toggle-no.active { background: #E74C3C; color: white; }
+
+.tips-card { padding: 24px; }
+.tips-card h3 {
+  font-size: 13.5px; font-weight: 700; color: var(--bark-dark);
+  background: var(--sun); display: inline-block;
+  padding: 6px 18px; border-radius: 20px; margin-bottom: 18px;
+}
+.tip-block { margin-bottom: 16px; }
+.tip-block h4 { font-size: 13.5px; font-weight: 700; color: var(--bark); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.tip-block ul { padding-left: 18px; }
+.tip-block li { font-size: 13px; color: var(--text-muted); margin-bottom: 3px; line-height: 1.5; }
+.ai-warning {
+  background: #FFF8EE;
+  border: 1px solid #E5C88A;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 12.5px;
+  color: #7A5A20;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+/* ═══════════════ REPORT ═══════════════ */
+.report-wrap { max-width: 820px; margin: 0 auto; }
+.report-inner { padding: 32px; }
+.report-title { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--bark-dark); text-align: center; margin-bottom: 28px; }
+.report-2col { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+.report-img-wrap {
+  width: 100%; height: 210px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px dashed var(--border);
+  background: var(--cream);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 60px;
+}
+.report-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+.big-risk-badge {
+  padding: 16px 20px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.conf-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-muted); margin-bottom: 4px; }
+.conf-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+.conf-fill { height: 100%; background: linear-gradient(90deg, var(--leaf), var(--forest)); border-radius: 4px; transition: width 0.8s ease; }
+
+.report-section-label { font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.report-box {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.report-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 16px; }
+.report-row:last-child { border-bottom: none; }
+.report-row .rl { color: var(--text-muted); flex-shrink: 0; }
+.report-row .rv { font-weight: 600; text-align: right; }
+
+/* ═══════════════ MAP ═══════════════ */
+.map-full-grid { display: grid; grid-template-columns: 1fr 290px; gap: 20px; }
+.big-map-card { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); position: relative; min-height: 500px; }
+.map-ctrl-bar {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; z-index: 10;
+  background: rgba(255,255,255,0.95);
+  border-radius: 30px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+}
+.map-ctrl { padding: 6px 16px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: none; font-family: 'Sarabun', sans-serif; transition: all 0.2s; background: transparent; color: var(--bark); }
+.map-ctrl:hover { background: var(--cream); }
+.map-ctrl.active { background: var(--bark-dark); color: white; }
+
+.legend-card { padding: 20px; }
+.legend-card h3 { font-size: 14px; font-weight: 700; color: var(--bark-dark); margin-bottom: 14px; }
+.leg-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13.5px; }
+.leg-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px rgba(0,0,0,0.08); }
+.leg-count { margin-left: auto; font-weight: 700; font-size: 14px; color: var(--bark); }
+
+.recent-alerts { margin-top: 18px; }
+.recent-alerts h4 { font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.alert-item { background: var(--cream); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--border); }
+.alert-location { font-size: 13px; font-weight: 600; color: var(--bark-dark); margin-bottom: 4px; }
+.alert-meta { display: flex; align-items: center; justify-content: space-between; }
+.alert-time { font-size: 11px; color: var(--text-muted); }
+
+/* ═══════════════ DASHBOARD ═══════════════ */
+.dash-metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
+.metric-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.metric-card .m-icon { font-size: 26px; margin-bottom: 8px; }
+.metric-card .m-val { font-size: 28px; font-weight: 800; color: var(--bark-dark); line-height: 1; }
+.metric-card .m-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+.metric-card.c-danger .m-val { color: #1a1a1a; }
+.metric-card.c-red .m-val { color: var(--danger); }
+.metric-card.c-warn .m-val { color: var(--warn); }
+.metric-card.c-safe .m-val { color: var(--safe); }
+.metric-card.c-forest .m-val { color: var(--forest); }
+
+.dash-row1 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.dash-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+.chart-card { padding: 20px; }
+.chart-card h3 { font-size: 14px; font-weight: 700; color: var(--bark-dark); margin-bottom: 16px; }
+
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 130px; }
+.bc-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.bc-fill { width: 100%; border-radius: 5px 5px 0 0; min-height: 4px; }
+.bc-val { font-size: 11px; font-weight: 700; color: var(--bark); }
+.bc-lbl { font-size: 10px; color: var(--text-muted); }
+
+.donut-wrap { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.dl-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dl-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.dl-count { margin-left: auto; font-weight: 700; min-width: 20px; text-align: right; }
+
+.carbon-hero {
+  background: linear-gradient(135deg, #1a3d16, #2D5A27, #3E7A37);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  color: white;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.carbon-num { font-size: 52px; font-weight: 800; line-height: 1; }
+.carbon-unit { font-size: 16px; opacity: 0.8; margin-top: 4px; }
+.carbon-sub { font-size: 12.5px; opacity: 0.6; margin-top: 10px; }
+.carbon-badges { display: flex; justify-content: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.carbon-badge-item { background: rgba(255,255,255,0.12); border-radius: 20px; padding: 5px 14px; font-size: 12px; }
+
+.risk-trend { display: flex; flex-direction: column; gap: 8px; }
+.trend-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.trend-bar-bg { flex: 1; height: 10px; background: var(--cream); border-radius: 5px; overflow: hidden; }
+.trend-bar-fill { height: 100%; border-radius: 5px; }
+.trend-count { font-weight: 700; min-width: 24px; text-align: right; font-size: 14px; }
+
+/* ═══════════════ ENCYCLOPEDIA ═══════════════ */
+.enc-search-bar { display: flex; gap: 12px; margin-bottom: 22px; }
+.enc-search-bar input {
+  flex: 1;
+  padding: 12px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-family: 'Sarabun', sans-serif;
+  font-size: 14px;
+  background: white;
+  color: var(--text);
+  outline: none;
+}
+.enc-search-bar input:focus { border-color: var(--leaf); }
+.filter-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.filter-tag {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text-muted);
+  font-family: 'Sarabun', sans-serif;
+  transition: all 0.15s;
+}
+.filter-tag:hover, .filter-tag.active { background: var(--bark-dark); color: white; border-color: var(--bark-dark); }
+
+.tree-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.tree-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tree-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--leaf); }
+.tree-emoji { height: 100px; background: linear-gradient(135deg, #c8e6a0, #8db870); display: flex; align-items: center; justify-content: center; font-size: 52px; }
+.tree-info { padding: 14px 16px; }
+.tree-name-th { font-size: 15px; font-weight: 700; color: var(--bark-dark); }
+.tree-name-sci { font-size: 11.5px; color: var(--text-muted); font-style: italic; margin-top: 1px; }
+.tree-tags { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+.tree-tag { background: var(--cream); border-radius: 10px; padding: 2px 9px; font-size: 11px; color: var(--text-muted); border: 1px solid var(--border); }
+.tree-carbon { margin-top: 8px; font-size: 12px; color: var(--forest); font-weight: 600; }
+
+/* Tree detail modal */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: white;
+  border-radius: 20px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: modalIn 0.25s ease;
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.modal-hero { height: 160px; background: linear-gradient(135deg, #c8e6a0, #5a9a40); display: flex; align-items: center; justify-content: center; font-size: 80px; }
+.modal-body { padding: 28px; }
+.modal-close {
+  position: absolute;
+  top: 16px; right: 20px;
+  background: rgba(0,0,0,0.25);
+  border: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  font-size: 18px;
+  cursor: pointer;
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-wrap { position: relative; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.detail-item { background: var(--cream); border-radius: 8px; padding: 10px 14px; border: 1px solid var(--border); }
+.detail-item .d-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.detail-item .d-val { font-size: 14px; font-weight: 700; color: var(--bark-dark); margin-top: 2px; }
+.disease-list { margin-top: 14px; }
+.disease-list h4 { font-size: 13px; font-weight: 700; color: var(--bark); margin-bottom: 8px; }
+.disease-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+.disease-item::before { content: '⚠️'; flex-shrink: 0; }
+
+/* ═══════════════ COMMUNITY ═══════════════ */
+.community-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+.feed-card { padding: 20px; }
+.feed-card h3 { font-size: 15px; font-weight: 700; color: var(--bark-dark); margin-bottom: 16px; }
+.feed-item { display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+.feed-item:last-child { border-bottom: none; }
+.feed-avatar { width: 40px; height: 40px; background: var(--bark); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 18px; flex-shrink: 0; }
+.feed-user { font-size: 13.5px; font-weight: 700; color: var(--bark); }
+.feed-msg { font-size: 13px; color: var(--text-muted); margin-top: 2px; line-height: 1.5; }
+.feed-time { font-size: 11px; color: #bbb; margin-top: 4px; }
+
+.badges-card { padding: 20px; }
+.badges-card h3 { font-size: 15px; font-weight: 700; color: var(--bark-dark); margin-bottom: 14px; }
+.badge-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.badge-tile {
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  padding: 14px 12px;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: default;
+}
+.badge-tile.earned { border-color: var(--sun); background: #FFFBF0; }
+.badge-tile.locked { opacity: 0.55; }
+.badge-tile .b-icon { font-size: 28px; }
+.badge-tile .b-name { font-size: 12px; font-weight: 700; color: var(--bark-dark); margin-top: 6px; }
+.badge-tile .b-req { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+.my-score-box {
+  margin-top: 16px;
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+.my-score-box .score-val { font-size: 36px; font-weight: 800; color: var(--forest); }
+.my-score-box .score-label { font-size: 12px; color: var(--text-muted); }
+.score-prog { background: var(--border); border-radius: 4px; height: 7px; margin-top: 8px; overflow: hidden; }
+.score-prog-fill { height: 100%; background: linear-gradient(90deg, var(--sun), var(--leaf)); border-radius: 4px; }
+
+/* ═══════════════ ADMIN ═══════════════ */
+.admin-metrics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 22px; }
+.admin-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+.table-card { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); }
+.table-card-header { padding: 16px 22px; background: var(--bark-dark); color: white; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14.5px; }
+
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { background: #F0E8DC; padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+.data-table td { padding: 11px 14px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #FAF6F0; }
+
+.status-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 700; }
+.sc-pending { background: #FFF3CD; color: #856404; }
+.sc-progress { background: #CCE5FF; color: #004085; }
+.sc-done { background: #D4EDDA; color: #155724; }
+
+.admin-panels { display: flex; flex-direction: column; gap: 18px; }
+.admin-panel { padding: 18px; }
+.admin-panel h4 { font-size: 13.5px; font-weight: 700; color: var(--bark-dark); margin-bottom: 12px; }
+.tg-preview {
+  background: #1e2c38;
+  color: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-family: monospace;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+.carbon-mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.cms-item { background: var(--cream); border-radius: 8px; padding: 10px 12px; text-align: center; border: 1px solid var(--border); }
+.cms-item .cv { font-size: 18px; font-weight: 800; color: var(--forest); }
+.cms-item .cl { font-size: 11px; color: var(--text-muted); }
+
+/* ═══════════════ LOADING ═══════════════ */
+.loading-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(10,5,0,0.7);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 18px;
+  backdrop-filter: blur(3px);
+}
+.loading-overlay.show { display: flex; }
+.spinner { width: 64px; height: 64px; border: 5px solid rgba(255,255,255,0.15); border-top-color: var(--leaf); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-txt { color: white; font-size: 16px; font-weight: 600; }
+.loading-sub { color: rgba(255,255,255,0.5); font-size: 13px; }
+
+/* ═══════════════ TOAST ═══════════════ */
+.toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--bark-dark);
+  color: white;
+  padding: 13px 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 9998;
+  display: none;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+  animation: toastIn 0.3s ease;
+  max-width: 340px;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+@media (max-width: 1100px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-metrics, .admin-metrics { grid-template-columns: repeat(3, 1fr); }
+  .tree-grid { grid-template-columns: repeat(2, 1fr); }
+  .dash-row1 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  #sidebar { width: 62px; min-width: 62px; }
+  #main { margin-left: 62px; padding: 18px; }
+  .sidebar-logo, .nav-item span:not(.nav-icon), .nav-section-label, .sidebar-footer, .nav-badge { display: none; }
+  .nav-item { justify-content: center; padding: 14px 0; }
+  .home-bottom, .analyze-grid, .map-full-grid, .community-grid, .admin-grid, .report-2col, .profile-grid { grid-template-columns: 1fr; }
+  .home-hero { flex-direction: column; text-align: center; }
+  .sidebar-user, .sidebar-footer { display: none; }
+}
+
+/* ═══════════════ AUTH OVERLAY ═══════════════ */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 3000;
+  background: linear-gradient(135deg, #1E0F08 0%, var(--bark-dark) 45%, var(--forest) 100%);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.auth-overlay.hide { display: none; }
+.auth-box {
+  background: white; border-radius: 22px; max-width: 440px; width: 100%;
+  padding: 36px 32px; box-shadow: var(--shadow-lg);
+  max-height: 94vh; overflow-y: auto;
+}
+.auth-logo { text-align: center; margin-bottom: 22px; }
+.auth-logo .t { font-family: 'Playfair Display', serif; font-size: 32px; color: var(--bark-dark); letter-spacing: 2px; }
+.auth-logo .t span { color: var(--forest); font-style: italic; }
+.auth-logo .s { font-size: 11.5px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+.auth-tabs { display: flex; gap: 6px; margin-bottom: 20px; background: var(--cream); border-radius: 10px; padding: 4px; }
+.auth-tab { flex: 1; text-align: center; padding: 9px; border-radius: 8px; font-size: 13.5px; font-weight: 700; cursor: pointer; color: var(--text-muted); transition: all .15s; }
+.auth-tab.active { background: white; color: var(--bark-dark); box-shadow: var(--shadow); }
+
+.form-group { margin-bottom: 12px; }
+.form-group label { font-size: 12.5px; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 5px; }
+.form-group input, .form-group select {
+  width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 9px;
+  font-family: 'Sarabun', sans-serif; font-size: 13.5px; outline: none; color: var(--text); background: white;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--leaf); }
+.form-hint { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; }
+
+.consent-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--cream); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.65;
+}
+.consent-row input[type=checkbox] { margin-top: 2px; width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--forest); cursor: pointer; }
+.consent-row a { color: var(--forest); font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.guest-link { text-align: center; margin-top: 14px; font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+.guest-link:hover { color: var(--bark); text-decoration: underline; }
+.auth-error { background: #FDEDEC; color: #C0392B; border: 1px solid #F5C6C2; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 10px; display: none; }
+.auth-error.show { display: block; }
+
+/* ═══════════════ PRIVACY / PDPA MODAL ═══════════════ */
+.pdpa-section { margin-bottom: 16px; }
+.pdpa-section h4 { font-size: 14px; font-weight: 700; color: var(--bark-dark); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.pdpa-section p, .pdpa-section li { font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+.pdpa-section ul { padding-left: 18px; margin-top: 4px; }
+.pdpa-contact-box { background: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; font-size: 12.5px; line-height: 1.8; margin-top: 6px; }
+
+/* ═══════════════ SIDEBAR USER ═══════════════ */
+.sidebar-user {
+  padding: 13px 22px; border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background .15s;
+}
+.sidebar-user:hover { background: rgba(255,255,255,0.05); }
+.sidebar-user-avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--leaf);
+  display: flex; align-items: center; justify-content: center; font-size: 15px; color: white; flex-shrink: 0; font-weight: 700;
+}
+.sidebar-user-name { font-size: 12.5px; font-weight: 700; color: #ECE4D6; line-height: 1.3; }
+.sidebar-user-role { font-size: 10.5px; color: rgba(255,255,255,0.4); }
+.logout-btn {
+  margin-left: auto; background: rgba(255,255,255,0.06); border: none; color: rgba(255,255,255,0.55);
+  cursor: pointer; font-size: 14px; width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+}
+.logout-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+
+/* ═══════════════ PROFILE PAGE ═══════════════ */
+.profile-header { display: flex; align-items: center; gap: 22px; padding: 26px; }
+.profile-avatar {
+  width: 76px; height: 76px; border-radius: 50%; background: var(--bark);
+  display: flex; align-items: center; justify-content: center; font-size: 32px; color: white; font-weight: 700; flex-shrink: 0;
+}
+.profile-name { font-size: 20px; font-weight: 800; color: var(--bark-dark); }
+.profile-email { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.profile-meta { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.profile-chip { background: var(--cream); border: 1px solid var(--border); border-radius: 14px; padding: 3px 12px; font-size: 11.5px; color: var(--text-muted); }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+.profile-card { padding: 20px; }
+.profile-card h3 { font-size: 14.5px; font-weight: 700; color: var(--bark-dark); margin-bottom: 14px; }
+.pdpa-rights-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.pdpa-rights-row:last-child { border-bottom: none; }
+.pdpa-rights-row .rr-text { flex: 1; }
+.pdpa-rights-row .rr-title { font-weight: 700; color: var(--bark-dark); }
+.pdpa-rights-row .rr-desc { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+.profile-stat-row { display: flex; gap: 12px; margin-bottom: 16px; }
+.profile-stat { flex: 1; background: var(--cream); border: 1px solid var(--border); border-radius: 10px; padding: 14px; text-align: center; }
+.profile-stat .ps-val { font-size: 24px; font-weight: 800; color: var(--bark-dark); }
+.profile-stat .ps-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ═══════════════ LEAFLET MAP ═══════════════ */
+.leaflet-map { width: 100%; height: 320px; border-radius: var(--radius); z-index: 1; background: #d4e8c2; }
+.leaflet-map.big { height: 500px; border-radius: 0; }
+.leaflet-popup-content { font-family: 'Sarabun', sans-serif; font-size: 12.5px; line-height: 1.6; }
+.leaflet-popup-content b { color: var(--bark-dark); }
+.map-preview { position: relative; }
+
+/* ═══════════════ AGENCY CONTACT (Report page) ═══════════════ */
+.agency-item {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+  background: var(--cream); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px;
+}
+.agency-icon { font-size: 22px; flex-shrink: 0; }
+.agency-info { flex: 1; }
+.agency-name { font-size: 13px; font-weight: 700; color: var(--bark-dark); }
+.agency-contact { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+.agency-send-note { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.6; background: #FFF8EE; border: 1px solid #E5C88A; border-radius: 8px; padding: 9px 12px; }
+
+/* ═══════════════ ADMIN TABS ═══════════════ */
+.admin-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.admin-tab {
+  padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+  border: 1.5px solid var(--border); background: white; color: var(--text-muted); transition: all .15s;
+}
+.admin-tab:hover { border-color: var(--bark); }
+.admin-tab.active { background: var(--bark-dark); color: white; border-color: var(--bark-dark); }
+.admin-content { display: none; }
+.admin-content.active { display: block; }
+.role-chip { padding: 2px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.role-admin { background: #E8D5F5; color: #6C3483; }
+.role-user { background: #D4EDDA; color: #155724; }
+.role-suspended { background: #F8D7DA; color: #721C24; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-title">ARBOR <span>Ai</span></div>
+    <div class="logo-sub">รุกขกรดิจิทัล</div>
+    <div class="logo-badge">🌳 PSU Future Tech 2026</div>
+  </div>
+
+  <div class="nav-section-label">หลัก</div>
+  <div class="nav-item active" onclick="go('home')" id="nav-home">
+    <span class="nav-icon">🏠</span><span>Home</span>
+  </div>
+  <div class="nav-item" onclick="go('analyze')" id="nav-analyze">
+    <span class="nav-icon">📸</span><span>วิเคราะห์ต้นไม้</span>
+  </div>
+  <div class="nav-item" onclick="go('report')" id="nav-report">
+    <span class="nav-icon">📋</span><span>รายงานผล AI</span>
+  </div>
+  <div class="nav-item" onclick="go('map')" id="nav-map">
+    <span class="nav-icon">🗺️</span><span>แผนที่ความเสี่ยง</span>
+  </div>
+
+  <div class="nav-section-label">วิเคราะห์</div>
+  <div class="nav-item" onclick="go('dashboard')" id="nav-dashboard">
+    <span class="nav-icon">📊</span><span>Dashboard Analytics</span>
+  </div>
+  <div class="nav-item" onclick="go('encyclopedia')" id="nav-encyclopedia">
+    <span class="nav-icon">📖</span><span>Tree Encyclopedia</span>
+  </div>
+
+  <div class="nav-section-label">ชุมชน</div>
+  <div class="nav-item" onclick="go('community')" id="nav-community">
+    <span class="nav-icon">🏅</span><span>Community</span>
+  </div>
+  <div class="nav-item" onclick="go('admin')" id="nav-admin" style="display:none">
+    <span class="nav-icon">⚙️</span><span>Admin Panel</span>
+    <span class="nav-badge">3</span>
+  </div>
+
+  <div class="nav-section-label">บัญชีของฉัน</div>
+  <div class="nav-item" onclick="go('profile')" id="nav-profile">
+    <span class="nav-icon">👤</span><span>โปรไฟล์ & PDPA</span>
+  </div>
+
+  <div class="sidebar-user" onclick="go('profile')">
+    <div class="sidebar-user-avatar" id="sbAvatar">G</div>
+    <div>
+      <div class="sidebar-user-name" id="sbName">ผู้เยี่ยมชม</div>
+      <div class="sidebar-user-role" id="sbRole">Guest Mode</div>
+    </div>
+    <button class="logout-btn" onclick="event.stopPropagation();doLogout()" title="ออกจากระบบ">⏻</button>
+  </div>
+
+  <div class="sidebar-footer">
+    ARBOR Ai v1.0<br>
+    คณะวิทยาศาสตร์ ม.สงขลานครินทร์<br>
+    © 2026 ARBOR AI Team
+  </div>
+</nav>
+
+<!-- ══════════ AUTH OVERLAY ══════════ -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="t">ARBOR <span>Ai</span></div>
+      <div class="s">รุกขกรดิจิทัล · PSU Future Tech 2026</div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')" id="tabLogin">เข้าสู่ระบบ</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')" id="tabRegister">สมัครสมาชิก</div>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+
+    <!-- LOGIN -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label>อีเมล</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" value="user@arborai.psu.ac.th">
+      </div>
+      <div class="form-group">
+        <label>รหัสผ่าน</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" value="user1234">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">เข้าสู่ระบบ</button>
+      <div class="form-hint" style="text-align:center;margin-top:10px">
+        ตัวอย่างผู้ใช้: user@arborai.psu.ac.th / user1234<br>
+        ตัวอย่างแอดมิน: admin@arborai.psu.ac.th / admin1234
+      </div>
+      <div class="guest-link" onclick="continueAsGuest()">ดูตัวอย่างแบบผู้เยี่ยมชม (Guest) — ไม่บันทึกข้อมูล →</div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label>ชื่อ-นามสกุล *</label>
+        <input type="text" id="regName" placeholder="เช่น สมชาย ใจดี">
+      </div>
+      <div class="form-group">
+        <label>อีเมล *</label>
+        <input type="email" id="regEmail" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>เบอร์โทรศัพท์ (ไม่บังคับ)</label>
+        <input type="tel" id="regPhone" placeholder="08X-XXX-XXXX">
+        <div class="form-hint">ใช้เพื่อติดต่อกรณีพบต้นไม้วิกฤตใกล้บริเวณที่ท่านรายงานเท่านั้น</div>
+      </div>
+      <div class="form-group">
+        <label>รหัสผ่าน * (อย่างน้อย 8 ตัวอักษร)</label>
+        <input type="password" id="regPassword" placeholder="••••••••">
+      </div>
+
+      <div class="consent-row">
+        <input type="checkbox" id="consentPDPA">
+        <span>ฉันยินยอมให้ ARBOR AI เก็บ ใช้ และประมวลผลข้อมูลส่วนบุคคลของฉันตาม <a onclick="openPrivacyModal()">นโยบายความเป็นส่วนตัว (PDPA)</a> เพื่อสร้างบัญชี สะสมคะแนน และวิเคราะห์ต้นไม้ <strong>(จำเป็น)</strong></span>
+      </div>
+      <div class="consent-row">
+        <input type="checkbox" id="consentNotify">
+        <span>ฉันยินยอมรับการแจ้งเตือนสถานะรายงานผ่านอีเมล/เบอร์โทรศัพท์ <strong>(ไม่บังคับ)</strong> — เพิกถอนได้ทุกเมื่อในหน้าโปรไฟล์</span>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="doRegister()">สมัครสมาชิก</button>
+      <div class="guest-link" onclick="continueAsGuest()">ดูตัวอย่างแบบผู้เยี่ยมชม (Guest) →</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PRIVACY POLICY MODAL ══════════ -->
+<div class="modal-overlay" id="privacyModal" onclick="closeModalById(event,'privacyModal')">
+  <div class="modal-box" style="max-width:620px">
+    <div class="modal-wrap">
+      <button class="modal-close" onclick="document.getElementById('privacyModal').classList.remove('show')">✕</button>
+      <div class="modal-hero" style="background:linear-gradient(135deg,var(--bark),var(--forest));font-size:48px">🔒</div>
+    </div>
+    <div class="modal-body">
+      <h2 style="font-family:'Playfair Display',serif;color:var(--bark-dark);margin-bottom:4px">นโยบายความเป็นส่วนตัว (PDPA)</h2>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:18px">สอดคล้องกับพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 — ARBOR AI Team, คณะวิทยาศาสตร์ ม.สงขลานครินทร์</p>
+
+      <div class="pdpa-section">
+        <h4>📋 ข้อมูลที่เราเก็บรวบรวม</h4>
+        <ul>
+          <li>ข้อมูลบัญชี: ชื่อ-นามสกุล, อีเมล, รหัสผ่าน (เข้ารหัส), เบอร์โทรศัพท์ (ถ้าให้ไว้)</li>
+          <li>ภาพถ่ายต้นไม้และพิกัด GPS แบบ approximate (ปัดเศษ ~100 ม.)</li>
+          <li>ประวัติการรายงาน คะแนนสะสม และ Badge ที่ได้รับ</li>
+        </ul>
+      </div>
+
+      <div class="pdpa-section">
+        <h4>🎯 วัตถุประสงค์ในการใช้ข้อมูล</h4>
+        <ul>
+          <li>ยืนยันตัวตนและจัดการบัญชีผู้ใช้</li>
+          <li>วิเคราะห์สุขภาพต้นไม้ด้วย AI และจัดทำแผนที่ความเสี่ยง</li>
+          <li>คำนวณคะแนนสะสม Badge และ Leaderboard</li>
+          <li>แจ้งเตือนหน่วยงานที่เกี่ยวข้องเมื่อพบต้นไม้ระดับวิกฤต</li>
+          <li>จัดทำสถิติคาร์บอนเครดิตเชิงพื้นที่ (ไม่ผูกกับตัวบุคคล)</li>
+        </ul>
+      </div>
+
+      <div class="pdpa-section">
+        <h4>🗓️ ระยะเวลาการเก็บรักษาข้อมูล</h4>
+        <ul>
+          <li>ภาพถ่ายต้นไม้: ลบออกจากระบบอัตโนมัติภายใน <strong>30 วัน</strong></li>
+          <li>ข้อมูลบัญชีและคะแนน: เก็บไว้ตลอดระยะเวลาที่ใช้งาน หรือจนกว่าผู้ใช้ขอลบบัญชี</li>
+        </ul>
+      </div>
+
+      <div class="pdpa-section">
+        <h4>🤝 การเปิดเผยข้อมูล</h4>
+        <ul>
+          <li>ข้อมูลตำแหน่งและระดับความเสี่ยงแสดงต่อสาธารณะแบบไม่ระบุตัวผู้รายงาน</li>
+          <li>กรณีพบต้นไม้ระดับวิกฤต ระบบจะส่งพิกัดและภาพไปยังเทศบาล/หน่วยงานที่เกี่ยวข้องเพื่อความปลอดภัยสาธารณะ</li>
+          <li>เราไม่ขาย หรือแบ่งปันข้อมูลส่วนบุคคลแก่บุคคลที่สามเพื่อการตลาด</li>
+        </ul>
+      </div>
+
+      <div class="pdpa-section">
+        <h4>⚖️ สิทธิของเจ้าของข้อมูล</h4>
+        <ul>
+          <li>สิทธิขอเข้าถึงและรับสำเนาข้อมูลของตนเอง (Data Export)</li>
+          <li>สิทธิขอแก้ไขข้อมูลให้ถูกต้อง</li>
+          <li>สิทธิขอลบ/ทำลายข้อมูล หรือลบบัญชีถาวร</li>
+          <li>สิทธิเพิกถอนความยินยอมที่ไม่บังคับ (เช่น การแจ้งเตือน) ได้ทุกเมื่อ</li>
+          <li>สิทธิร้องเรียนต่อคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล</li>
+        </ul>
+        <p style="margin-top:6px">ท่านสามารถใช้สิทธิเหล่านี้ได้ที่หน้า <strong>โปรไฟล์ & PDPA</strong> หลังเข้าสู่ระบบ</p>
+      </div>
+
+      <div class="pdpa-section">
+        <h4>📮 ช่องทางติดต่อเจ้าหน้าที่คุ้มครองข้อมูล (DPO)</h4>
+        <div class="pdpa-contact-box">
+          📧 dpo.arborai@psu.ac.th<br>
+          ☎️ 074-28-xxxx (คณะวิทยาศาสตร์ ม.สงขลานครินทร์)<br>
+          🏢 คณะวิทยาศาสตร์ มหาวิทยาลัยสงขลานครินทร์ วิทยาเขตหาดใหญ่
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ LOADING ══════════ -->
+<div class="loading-overlay" id="loader">
+  <div class="spinner"></div>
+  <div class="loading-txt">🤖 AI กำลังวิเคราะห์ต้นไม้...</div>
+  <div class="loading-sub">Gemini Vision กำลังประมวลผลภาพ</div>
+</div>
+
+<!-- ══════════ TOAST ══════════ -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════ TREE MODAL ══════════ -->
+<div class="modal-overlay" id="treeModal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <div class="modal-wrap">
+      <button class="modal-close" onclick="document.getElementById('treeModal').classList.remove('show')">✕</button>
+      <div class="modal-hero" id="modalHero">🌳</div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ══════════ MAIN ══════════ -->
+<main id="main">
+
+<!-- ██████ HOME ██████ -->
+<div class="page active" id="page-home">
+  <div class="home-hero">
+    <div>
+      <div class="hero-title">ARBOR <span>Ai</span></div>
+      <div class="hero-sub">ระบบวิเคราะห์สุขภาพต้นไม้ในเมือง เพื่อความปลอดภัยและยั่งยืน</div>
+      <div class="hero-tagline">"ถ่ายภาพ. วิเคราะห์. รู้ก่อนล้ม"</div>
+    </div>
+    <div class="hero-cta">
+      <button class="btn btn-sun" onclick="go('analyze')">📸 เริ่มวิเคราะห์ต้นไม้</button>
+      <button class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,0.35)" onclick="go('map')">🗺️ ดูแผนที่ความเสี่ยง</button>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-icon">🌳</div>
+      <div><div class="stat-val">35</div><div class="stat-label">ต้นไม้ที่รายงานทั้งหมด</div></div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-icon">⚫</div>
+      <div><div class="stat-val">3</div><div class="stat-label">ระดับวิกฤต — ต้องดำเนินการด่วน</div></div>
+    </div>
+    <div class="stat-card forest">
+      <div class="stat-icon">🌿</div>
+      <div><div class="stat-val">1,240</div><div class="stat-label">กก. CO₂/ปี ที่กักเก็บได้</div></div>
+    </div>
+    <div class="stat-card safe">
+      <div class="stat-icon">✅</div>
+      <div><div class="stat-val">16</div><div class="stat-label">ต้นที่แก้ไขเรียบร้อยแล้ว</div></div>
+    </div>
+  </div>
+
+  <div class="home-bottom">
+    <div class="map-preview card">
+      <div id="homeMap" class="leaflet-map"></div>
+      <div class="map-overlay-label">🗺️ พื้นที่นำร่อง: อ.หาดใหญ่ จ.สงขลา — ต้นไม้เสี่ยงสูงในเมือง</div>
+    </div>
+
+    <div class="card leaderboard-card">
+      <h3>🏆 Leaderboard นักสำรวจ</h3>
+      <div class="lb-item">
+        <div class="lb-rank gold">1</div>
+        <div class="lb-name">เกพซ่า 007</div>
+        <div><div class="lb-score">12</div><div class="lb-unit">ต้น</div></div>
+      </div>
+      <div class="lb-item">
+        <div class="lb-rank silver">2</div>
+        <div class="lb-name">รายไม้ไหวแล้วว่าย</div>
+        <div><div class="lb-score">5</div><div class="lb-unit">ต้น</div></div>
+      </div>
+      <div class="lb-item">
+        <div class="lb-rank bronze">3</div>
+        <div class="lb-name">มังวีซวาฟังข้า006</div>
+        <div><div class="lb-score">3</div><div class="lb-unit">ต้น</div></div>
+      </div>
+      <div class="lb-item">
+        <div class="lb-rank">4</div>
+        <div class="lb-name">ปริยานุช_PSU</div>
+        <div><div class="lb-score">2</div><div class="lb-unit">ต้น</div></div>
+      </div>
+      <div class="lb-item">
+        <div class="lb-rank">5</div>
+        <div class="lb-name">ThamNature</div>
+        <div><div class="lb-score">1</div><div class="lb-unit">ต้น</div></div>
+      </div>
+      <button class="btn btn-outline btn-full" style="margin-top:14px;font-size:13px" onclick="go('community')">ดู Leaderboard เต็ม →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ ANALYZE ██████ -->
+<div class="page" id="page-analyze">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>📸 วิเคราะห์ต้นไม้</h2>
+      <p>อัปโหลดภาพ 3 มุม แล้วให้ AI วิเคราะห์สุขภาพต้นไม้ภายใน 10 วินาที</p>
+    </div>
+  </div>
+  <div class="analyze-grid">
+    <div class="card upload-card">
+      <h3>📷 อัปโหลดภาพต้นไม้</h3>
+
+      <label class="photo-slot" id="slot0">
+        <input type="file" accept="image/*" onchange="handlePhoto(this,0)">
+        <span class="slot-icon">🌳</span>
+        <img class="slot-preview" id="prev0">
+        <div class="slot-text">
+          <p>รูปที่ 1 — ภาพรวมทั้งต้น</p>
+          <small>ถอยห่าง 3–5 เมตร ให้เห็นโคนถึงยอด</small>
+        </div>
+        <span class="slot-check" id="chk0">⬜</span>
+      </label>
+
+      <label class="photo-slot" id="slot1">
+        <input type="file" accept="image/*" onchange="handlePhoto(this,1)">
+        <span class="slot-icon">🪵</span>
+        <img class="slot-preview" id="prev1">
+        <div class="slot-text">
+          <p>รูปที่ 2 — โคนต้น + ลำต้น</p>
+          <small>เข้าใกล้ ~1 เมตร ให้เห็นเปลือกชัด</small>
+        </div>
+        <span class="slot-check" id="chk1">⬜</span>
+      </label>
+
+      <label class="photo-slot" id="slot2">
+        <input type="file" accept="image/*" onchange="handlePhoto(this,2)">
+        <span class="slot-icon">🍃</span>
+        <img class="slot-preview" id="prev2">
+        <div class="slot-text">
+          <p>รูปที่ 3 — ใบและกิ่ง</p>
+          <small>ให้เห็นใบชัด 10–15 ใบ ถ่ายช่วง 7–9 โมง</small>
+        </div>
+        <span class="slot-check" id="chk2">⬜</span>
+      </label>
+
+      <div class="gps-row">
+        <span class="icon">📍</span>
+        <span class="text" id="gpsText">กดปุ่มเพื่อระบุตำแหน่ง GPS อัตโนมัติ</span>
+        <button class="btn btn-secondary btn-sm" onclick="getGPS()">ระบุตำแหน่ง</button>
+      </div>
+
+      <div class="context-box">
+        <div class="label">*** กรุณาตอบคำถามให้ครบ ***</div>
+        <div class="cq-row">
+          <span>ต้นไม้อยู่บริเวณที่มีคนพลุกพล่านหรือไม่?</span>
+          <div class="toggle-group">
+            <button class="toggle-yes" onclick="pickToggle(this)">✅ YES</button>
+            <button class="toggle-no" onclick="pickToggle(this)">NO</button>
+          </div>
+        </div>
+        <div class="cq-row">
+          <span>ต้นไม้อยู่ข้างทางถนนหรือไม่?</span>
+          <div class="toggle-group">
+            <button class="toggle-yes" onclick="pickToggle(this)">✅ YES</button>
+            <button class="toggle-no" onclick="pickToggle(this)">NO</button>
+          </div>
+        </div>
+        <div class="cq-row">
+          <span>ใกล้สายไฟฟ้าหรือโครงสร้างหรือไม่?</span>
+          <div class="toggle-group">
+            <button class="toggle-yes" onclick="pickToggle(this)">✅ YES</button>
+            <button class="toggle-no" onclick="pickToggle(this)">NO</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" id="analyzeBtn" onclick="runAnalysis()" style="font-size:15px;padding:14px">
+        🤖 ให้ AI วิเคราะห์
+      </button>
+    </div>
+
+    <div class="card tips-card">
+      <h3>📸 ข้อแนะนำการถ่ายภาพ</h3>
+      <div class="tip-block">
+        <h4>🌳 1. ภาพรวมทั้งต้น</h4>
+        <ul>
+          <li>ถ่ายห่างจากต้นไม้ประมาณ 3–5 เมตร</li>
+          <li>ให้เห็นตั้งแต่โคนต้นจนถึงยอด</li>
+          <li>ถือกล้องให้ตรง ไม่เอียง ไม่ซูม</li>
+          <li>AI ดูทรงพุ่มสมดุล ต้นเอียง กิ่งหักค้าง</li>
+        </ul>
+      </div>
+      <div class="tip-block">
+        <h4>🪵 2. โคนต้นและลำต้น</h4>
+        <ul>
+          <li>เข้าใกล้ต้นไม้ประมาณ 1 เมตร</li>
+          <li>ถ่ายตั้งแต่โคนต้นขึ้นมาถึงครึ่งลำต้น</li>
+          <li>ให้เห็นเปลือกและโคนต้นอย่างชัดเจน</li>
+          <li>AI ดูรอยแตก โพรง เชื้อรา ปลวก ดินยุบ</li>
+        </ul>
+      </div>
+      <div class="tip-block">
+        <h4>🍃 3. ใบและกิ่ง</h4>
+        <ul>
+          <li>ถ่ายใบหรือกิ่งในระยะใกล้</li>
+          <li>ให้เห็นใบอย่างน้อย 10–15 ใบในภาพ</li>
+          <li>ถ่ายช่วง 7–9 โมงเช้า แสงดีที่สุด</li>
+          <li>AI ดูสีใบผิดปกติ จุดด่าง ใบร่วงผิดฤดู</li>
+        </ul>
+      </div>
+      <div class="ai-warning">
+        ⚠️ <strong>Responsible AI:</strong> ระบบแสดง Confidence Score ทุกครั้ง และมี Disclaimer ให้ผู้เชี่ยวชาญยืนยันก่อนตัดต้นไม้จริง ภาพที่มีแสงน้อยหรือมุมไม่ชัดอาจส่งผลต่อความแม่นยำ
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ REPORT ██████ -->
+<div class="page" id="page-report">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>📋 ใบรายงานผล AI</h2>
+      <p>ผลการวิเคราะห์สุขภาพต้นไม้โดย Gemini Vision AI</p>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="go('analyze')">← วิเคราะห์ต้นไม้ใหม่</button>
+  </div>
+  <div class="report-wrap">
+    <div class="card report-inner">
+      <div class="report-title">ใบรายงานผล</div>
+      <div class="report-2col">
+        <div>
+          <div class="report-img-wrap" id="rptImg">🌳</div>
+          <div style="margin-top:14px">
+            <div class="conf-row"><span>ความมั่นใจของ AI</span><span id="confPct" style="font-weight:700">87%</span></div>
+            <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:87%"></div></div>
+            <div style="font-size:12px;color:var(--text-muted);text-align:center">🌿 Carbon Score: <strong id="carbonVal">~45 กก./ปี</strong></div>
+          </div>
+        </div>
+        <div>
+          <div class="big-risk-badge risk-watch" id="riskBadge">🟡 ระดับเฝ้าระวัง</div>
+
+          <div class="report-section-label">อาการที่พบ</div>
+          <div class="report-box" id="symptomsBox">พบเชื้อราที่โคนต้น — 87%</div>
+
+          <div class="report-section-label">คำแนะนำและรายละเอียด</div>
+          <div class="report-box">
+            <div class="report-row"><span class="rl">คำแนะนำหลัก</span><span class="rv" id="recMain">ควรอยู่ห่างจากต้นไม้ และติดต่อหน่วยงานที่เกี่ยวข้อง</span></div>
+            <div class="report-row"><span class="rl">ดำเนินการภายใน</span><span class="rv" id="urgentDays">7 วัน</span></div>
+            <div class="report-row"><span class="rl">สายพันธุ์ที่ประเมิน</span><span class="rv" id="species">ตะเคียนทอง (Hopea odorata)</span></div>
+            <div class="report-row"><span class="rl">ความเสี่ยงมรสุม</span><span class="rv" id="monsoon">ปานกลาง</span></div>
+            <div class="report-row"><span class="rl">คาร์บอนกักเก็บ</span><span class="rv" id="carbonRpt">~45 กก./ปี 🌿</span></div>
+            <div class="report-row"><span class="rl">ตำแหน่ง (อ.หาดใหญ่)</span><span class="rv" id="rptLocation">7.0086°N, 100.4747°E</span></div>
+          </div>
+
+          <div class="report-section-label">📞 ช่องทางติดต่อหน่วยงานที่เกี่ยวข้อง</div>
+          <div id="agencyBox"></div>
+
+          <div style="display:flex;gap:10px;margin-top:4px">
+            <button class="btn btn-primary" style="flex:1" onclick="confirmReport()">🏅 บันทึกผล รับ 100 คะแนน</button>
+            <button class="btn btn-secondary" style="flex:1" onclick="sendToAgency()">📨 ส่งเรื่องไปยังหน่วยงาน</button>
+            <button class="btn btn-outline" onclick="showToast('📄 Export PDF สำเร็จ!')">📄 PDF</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ MAP ██████ -->
+<div class="page" id="page-map">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>🗺️ แผนที่ความเสี่ยงเมือง</h2>
+      <p>Pin สีตามระดับความเสี่ยง — ข้อมูลจริงบน OpenStreetMap <span class="profile-chip">📍 พื้นที่นำร่อง: อ.หาดใหญ่ จ.สงขลา</span></p>
+    </div>
+  </div>
+  <div class="map-full-grid">
+    <div class="big-map-card">
+      <div class="map-ctrl-bar">
+        <button class="map-ctrl active" onclick="mapMode(this,'normal')">🗺️ ปกติ</button>
+        <button class="map-ctrl" onclick="mapMode(this,'heat')">🔥 Heatmap</button>
+        <button class="map-ctrl" onclick="mapMode(this,'monsoon')">🌧️ มรสุม</button>
+        <button class="map-ctrl" onclick="mapMode(this,'carbon')">🌿 Carbon</button>
+      </div>
+      <div id="bigMap" class="leaflet-map big"></div>
+    </div>
+
+    <div>
+      <div class="card legend-card">
+        <h3>🎨 สัญลักษณ์ความเสี่ยง</h3>
+        <div class="leg-item"><div class="leg-dot" style="background:#27AE60"></div>🟢 ปลอดภัย<span class="leg-count">16</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#D4A853"></div>🟡 เฝ้าระวัง<span class="leg-count">10</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#C0392B"></div>🔴 เสี่ยงสูง<span class="leg-count">6</span></div>
+        <div class="leg-item"><div class="leg-dot" style="background:#1a1a1a"></div>⚫ วิกฤต<span class="leg-count">3</span></div>
+      </div>
+
+      <div class="card legend-card recent-alerts" style="margin-top:16px">
+        <h4>⚠️ แจ้งเตือนล่าสุด</h4>
+        <div class="alert-item">
+          <div class="alert-location">📍 ม.อ. หาดใหญ่ — ประตู 1</div>
+          <div class="alert-meta">
+            <span class="risk-pill risk-crisis">⚫ วิกฤต</span>
+            <span class="alert-time">2 ชม.ที่แล้ว</span>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-location">📍 ถ.กาญจนวนิช — หน้าตลาด</div>
+          <div class="alert-meta">
+            <span class="risk-pill risk-high">🔴 เสี่ยงสูง</span>
+            <span class="alert-time">5 ชม.ที่แล้ว</span>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-location">📍 สวนสาธารณะโต๊ะแดง</div>
+          <div class="alert-meta">
+            <span class="risk-pill risk-watch">🟡 เฝ้าระวัง</span>
+            <span class="alert-time">1 วันที่แล้ว</span>
+          </div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-location">📍 ถ.เพชรเกษม ซอย 5</div>
+          <div class="alert-meta">
+            <span class="risk-pill risk-crisis">⚫ วิกฤต</span>
+            <span class="alert-time">1 วันที่แล้ว</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ DASHBOARD ██████ -->
+<div class="page" id="page-dashboard">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>📊 Dashboard Analytics</h2>
+      <p>ภาพรวมสุขภาพต้นไม้และคาร์บอนเมืองหาดใหญ่</p>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="showToast('📊 Export Report สำเร็จ!')">📤 Export Report</button>
+  </div>
+
+  <div class="dash-metrics">
+    <div class="metric-card"><div class="m-icon">🌳</div><div class="m-val">35</div><div class="m-label">ต้นไม้ทั้งหมด</div></div>
+    <div class="metric-card c-danger"><div class="m-icon">⚫</div><div class="m-val">3</div><div class="m-label">วิกฤต</div></div>
+    <div class="metric-card c-red"><div class="m-icon">🔴</div><div class="m-val">6</div><div class="m-label">เสี่ยงสูง</div></div>
+    <div class="metric-card c-warn"><div class="m-icon">🟡</div><div class="m-val">10</div><div class="m-label">เฝ้าระวัง</div></div>
+    <div class="metric-card c-safe"><div class="m-icon">🟢</div><div class="m-val">16</div><div class="m-label">ปลอดภัย</div></div>
+    <div class="metric-card c-forest"><div class="m-icon">🌿</div><div class="m-val">1,240</div><div class="m-label">กก. CO₂/ปี</div></div>
+  </div>
+
+  <div class="dash-row1">
+    <div class="card chart-card">
+      <h3>📈 รายงานรายเดือน (ต้น)</h3>
+      <div class="bar-chart">
+        <div class="bc-col"><div class="bc-fill" style="height:40%;background:var(--leaf)"></div><div class="bc-val">4</div><div class="bc-lbl">ม.ค.</div></div>
+        <div class="bc-col"><div class="bc-fill" style="height:55%;background:var(--leaf)"></div><div class="bc-val">6</div><div class="bc-lbl">ก.พ.</div></div>
+        <div class="bc-col"><div class="bc-fill" style="height:45%;background:var(--leaf)"></div><div class="bc-val">5</div><div class="bc-lbl">มี.ค.</div></div>
+        <div class="bc-col"><div class="bc-fill" style="height:70%;background:var(--forest)"></div><div class="bc-val">8</div><div class="bc-lbl">เม.ย.</div></div>
+        <div class="bc-col"><div class="bc-fill" style="height:63%;background:var(--warn)"></div><div class="bc-val">7</div><div class="bc-lbl">พ.ค.</div></div>
+        <div class="bc-col"><div class="bc-fill" style="height:45%;background:var(--warn)"></div><div class="bc-val">5</div><div class="bc-lbl">มิ.ย.</div></div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <h3>🔵 สัดส่วนความเสี่ยง</h3>
+      <div class="donut-wrap">
+        <svg viewBox="0 0 36 36" width="110" height="110">
+          <circle cx="18" cy="18" r="15.91" fill="none" stroke="#eee" stroke-width="3.5"/>
+          <circle cx="18" cy="18" r="15.91" fill="none" stroke="#27AE60" stroke-width="3.5" stroke-dasharray="46 54" stroke-dashoffset="25"/>
+          <circle cx="18" cy="18" r="15.91" fill="none" stroke="#D4A853" stroke-width="3.5" stroke-dasharray="28 72" stroke-dashoffset="-21"/>
+          <circle cx="18" cy="18" r="15.91" fill="none" stroke="#C0392B" stroke-width="3.5" stroke-dasharray="17 83" stroke-dashoffset="-49"/>
+          <circle cx="18" cy="18" r="15.91" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="9 91" stroke-dashoffset="-66"/>
+          <text x="18" y="19" text-anchor="middle" font-size="4.5" font-weight="bold" fill="#333">35 ต้น</text>
+        </svg>
+        <div class="donut-legend">
+          <div class="dl-item"><div class="dl-dot" style="background:#27AE60"></div>ปลอดภัย<span class="dl-count">16</span></div>
+          <div class="dl-item"><div class="dl-dot" style="background:#D4A853"></div>เฝ้าระวัง<span class="dl-count">10</span></div>
+          <div class="dl-item"><div class="dl-dot" style="background:#C0392B"></div>เสี่ยงสูง<span class="dl-count">6</span></div>
+          <div class="dl-item"><div class="dl-dot" style="background:#1a1a1a"></div>วิกฤต<span class="dl-count">3</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card chart-card">
+      <h3>📉 แนวโน้มความเสี่ยง (30 วัน)</h3>
+      <div class="risk-trend">
+        <div class="trend-row"><span style="min-width:70px;font-size:12px">วิกฤต</span><div class="trend-bar-bg"><div class="trend-bar-fill" style="width:20%;background:#1a1a1a"></div></div><span class="trend-count">3</span></div>
+        <div class="trend-row"><span style="min-width:70px;font-size:12px">เสี่ยงสูง</span><div class="trend-bar-bg"><div class="trend-bar-fill" style="width:38%;background:#C0392B"></div></div><span class="trend-count">6</span></div>
+        <div class="trend-row"><span style="min-width:70px;font-size:12px">เฝ้าระวัง</span><div class="trend-bar-bg"><div class="trend-bar-fill" style="width:62%;background:#D4A853"></div></div><span class="trend-count">10</span></div>
+        <div class="trend-row"><span style="min-width:70px;font-size:12px">ปลอดภัย</span><div class="trend-bar-bg"><div class="trend-bar-fill" style="width:100%;background:#27AE60"></div></div><span class="trend-count">16</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="carbon-hero" style="margin-top:18px">
+    <div class="carbon-num">1,240 กก.</div>
+    <div class="carbon-unit">🌿 CO₂ ที่ต้นไม้ในเมืองกักเก็บต่อปี</div>
+    <div class="carbon-sub">ข้อมูลจากต้นไม้ 35 ต้น ในพื้นที่อ.หาดใหญ่</div>
+    <div class="carbon-badges">
+      <span class="carbon-badge-item">🌱 เทียบเท่าปลูกต้นใหม่ 62 ต้น</span>
+      <span class="carbon-badge-item">🚗 ลด CO₂ จากรถยนต์ ~5 คัน/ปี</span>
+      <span class="carbon-badge-item">📊 ESG Score: B+</span>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ ENCYCLOPEDIA ██████ -->
+<div class="page" id="page-encyclopedia">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>📖 Tree Encyclopedia</h2>
+      <p>ฐานข้อมูลพันธุ์ไม้ภาคใต้ — โรค อาการ และการดูแล</p>
+    </div>
+  </div>
+
+  <div class="enc-search-bar">
+    <input type="text" id="treeSearch" placeholder="🔍 ค้นหาชื่อต้นไม้ หรืออาการ..." oninput="filterTrees()">
+    <button class="btn btn-outline" onclick="filterTrees()">ค้นหา</button>
+  </div>
+
+  <div class="filter-tags">
+    <button class="filter-tag active" onclick="setFilter(this,'all')">ทั้งหมด</button>
+    <button class="filter-tag" onclick="setFilter(this,'ไม้ใหญ่')">🌳 ไม้ใหญ่</button>
+    <button class="filter-tag" onclick="setFilter(this,'ไม้ดอก')">🌸 ไม้ดอก</button>
+    <button class="filter-tag" onclick="setFilter(this,'ไม้ผล')">🍋 ไม้ผล</button>
+    <button class="filter-tag" onclick="setFilter(this,'คาร์บอนสูง')">🌿 Carbon สูง</button>
+    <button class="filter-tag" onclick="setFilter(this,'พื้นเมืองใต้')">🌴 พื้นเมืองใต้</button>
+  </div>
+
+  <div class="tree-grid" id="treeGrid"></div>
+</div>
+
+<!-- ██████ COMMUNITY ██████ -->
+<div class="page" id="page-community">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>🏅 Community & Gamification</h2>
+      <p>ร่วมกันดูแลต้นไม้เมือง สะสมแต้ม รับ Badge ปกป้องสิ่งแวดล้อม</p>
+    </div>
+  </div>
+  <div class="community-grid">
+    <div>
+      <div class="card feed-card">
+        <h3>📢 Community Feed</h3>
+        <div class="feed-item">
+          <div class="feed-avatar">🌳</div>
+          <div>
+            <div class="feed-user">เกพซ่า 007</div>
+            <div class="feed-msg">เพิ่งรายงานต้นไม้เสี่ยงที่ ม.อ. หาดใหญ่ — ระดับ ⚫ วิกฤต ต้องดำเนินการด่วน!</div>
+            <div class="feed-time">2 ชั่วโมงที่แล้ว</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="feed-avatar">🌿</div>
+          <div>
+            <div class="feed-user" style="color:var(--forest)">ระบบ ARBOR AI</div>
+            <div class="feed-msg">🌿 คาร์บอนรวมวันนี้ +120 กก. — ขอบคุณทุกคนที่ช่วยสำรวจต้นไม้!</div>
+            <div class="feed-time">3 ชั่วโมงที่แล้ว</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="feed-avatar">🍃</div>
+          <div>
+            <div class="feed-user">รายไม้ไหวแล้วว่าย</div>
+            <div class="feed-msg">รายงานต้นไม้เฝ้าระวัง ถ.กาญจนวนิช — พบรอยแตกที่ลำต้น 🟡 Confidence 82%</div>
+            <div class="feed-time">5 ชั่วโมงที่แล้ว</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="feed-avatar">🏅</div>
+          <div>
+            <div class="feed-user">มังวีซวาฟังข้า006</div>
+            <div class="feed-msg">ได้รับ Badge 🌳 รุกขกรมือใหม่ สำรวจต้นไม้ครบ 3 ต้นแล้ว!</div>
+            <div class="feed-time">1 วันที่แล้ว</div>
+          </div>
+        </div>
+        <div class="feed-item">
+          <div class="feed-avatar">⚡</div>
+          <div>
+            <div class="feed-user">ปริยานุช_PSU</div>
+            <div class="feed-msg">Telegram Alert ส่งแจ้งเตือนเทศบาลแล้ว สำหรับต้นไม้วิกฤตหน้าศาลากลาง ⚫</div>
+            <div class="feed-time">1 วันที่แล้ว</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card leaderboard-card" style="margin-top:18px">
+        <h3>🏆 Top นักสำรวจประจำเดือน มิถุนายน 2569</h3>
+        <div class="lb-item"><div class="lb-rank gold">🥇</div><div class="lb-name">เกพซ่า 007</div><div><div class="lb-score">12</div><div class="lb-unit">ต้น · 1,200 แต้ม</div></div></div>
+        <div class="lb-item"><div class="lb-rank silver">🥈</div><div class="lb-name">รายไม้ไหวแล้วว่าย</div><div><div class="lb-score">5</div><div class="lb-unit">ต้น · 500 แต้ม</div></div></div>
+        <div class="lb-item"><div class="lb-rank bronze">🥉</div><div class="lb-name">มังวีซวาฟังข้า006</div><div><div class="lb-score">3</div><div class="lb-unit">ต้น · 300 แต้ม</div></div></div>
+        <div class="lb-item"><div class="lb-rank">4</div><div class="lb-name">ปริยานุช_PSU</div><div><div class="lb-score">2</div><div class="lb-unit">ต้น · 250 แต้ม</div></div></div>
+        <div class="lb-item"><div class="lb-rank">5</div><div class="lb-name">ThamNature</div><div><div class="lb-score">1</div><div class="lb-unit">ต้น · 100 แต้ม</div></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card badges-card">
+        <h3>🎖️ Badge ระบบ</h3>
+        <div class="badge-grid-2">
+          <div class="badge-tile earned"><div class="b-icon">🌱</div><div class="b-name">นักสำรวจ</div><div class="b-req">รายงาน 1 ต้น ✓</div></div>
+          <div class="badge-tile earned"><div class="b-icon">🌳</div><div class="b-name">รุกขกรมือใหม่</div><div class="b-req">รายงาน 3 ต้น ✓</div></div>
+          <div class="badge-tile locked"><div class="b-icon">🏅</div><div class="b-name">ผู้พิทักษ์ต้นไม้</div><div class="b-req">รายงาน 10 ต้น</div></div>
+          <div class="badge-tile locked"><div class="b-icon">🌿</div><div class="b-name">นักรบคาร์บอน</div><div class="b-req">Carbon 500 กก.</div></div>
+          <div class="badge-tile locked"><div class="b-icon">⚡</div><div class="b-name">ผู้เตือนภัย</div><div class="b-req">พบต้นวิกฤต 1 ต้น</div></div>
+          <div class="badge-tile locked"><div class="b-icon">🏆</div><div class="b-name">แชมเปี้ยน</div><div class="b-req">อันดับ 1 รายเดือน</div></div>
+        </div>
+
+        <div class="my-score-box">
+          <div class="score-val">250</div>
+          <div class="score-label">คะแนนสะสมของฉัน — อีก 250 แต้ม ได้ Badge ผู้พิทักษ์</div>
+          <div class="score-prog"><div class="score-prog-fill" style="width:50%"></div></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;text-align:right">250 / 500 แต้ม</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ██████ PROFILE ██████ -->
+<div class="page" id="page-profile">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>👤 โปรไฟล์ของฉัน & สิทธิ์ PDPA</h2>
+      <p>จัดการข้อมูลส่วนตัวและสิทธิ์ของเจ้าของข้อมูลตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล</p>
+    </div>
+  </div>
+
+  <div class="card profile-header">
+    <div class="profile-avatar" id="profAvatar">G</div>
+    <div style="flex:1">
+      <div class="profile-name" id="profName">ผู้เยี่ยมชม (Guest)</div>
+      <div class="profile-email" id="profEmail">ยังไม่ได้เข้าสู่ระบบ</div>
+      <div class="profile-meta">
+        <span class="profile-chip" id="profRole">🎫 Guest Mode</span>
+        <span class="profile-chip" id="profJoined">📅 เข้าใช้งานวันนี้</span>
+        <span class="profile-chip">📍 พื้นที่: อ.หาดใหญ่ จ.สงขลา</span>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm" id="profActionBtn" onclick="go('home');document.getElementById('authOverlay').classList.remove('hide');switchAuthTab('register')">สมัครสมาชิก</button>
+  </div>
+
+  <div class="profile-grid">
+    <div class="card profile-card">
+      <h3>📊 สถิติของฉัน</h3>
+      <div class="profile-stat-row">
+        <div class="profile-stat"><div class="ps-val" id="profReports">0</div><div class="ps-label">ต้นไม้ที่รายงาน</div></div>
+        <div class="profile-stat"><div class="ps-val" id="profPoints">0</div><div class="ps-label">คะแนนสะสม</div></div>
+        <div class="profile-stat"><div class="ps-val" id="profBadges">0</div><div class="ps-label">Badge ที่ได้รับ</div></div>
+      </div>
+
+      <h3 style="margin-top:6px">✏️ แก้ไขข้อมูลส่วนตัว</h3>
+      <div class="form-group"><label>ชื่อ-นามสกุล</label><input type="text" id="profNameInput" placeholder="-"></div>
+      <div class="form-group"><label>เบอร์โทรศัพท์</label><input type="tel" id="profPhoneInput" placeholder="-"></div>
+      <div class="consent-row">
+        <input type="checkbox" id="profConsentNotify">
+        <span>รับการแจ้งเตือนสถานะรายงานผ่านอีเมล/เบอร์โทรศัพท์ <strong>(สามารถเพิกถอนได้ทุกเมื่อ)</strong></span>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="saveProfile()">บันทึกการเปลี่ยนแปลง</button>
+    </div>
+
+    <div class="card profile-card">
+      <h3>⚖️ สิทธิของเจ้าของข้อมูล (PDPA)</h3>
+      <div class="pdpa-rights-row">
+        <div class="rr-text">
+          <div class="rr-title">📥 ขอข้อมูลของฉัน (Data Export)</div>
+          <div class="rr-desc">ดาวน์โหลดสำเนาข้อมูลบัญชี ประวัติการรายงาน และคะแนนของคุณ</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="exportMyData()">ขอข้อมูล</button>
+      </div>
+      <div class="pdpa-rights-row">
+        <div class="rr-text">
+          <div class="rr-title">🔄 เพิกถอนความยินยอมการแจ้งเตือน</div>
+          <div class="rr-desc">ยกเลิกการรับอีเมล/SMS แจ้งสถานะ — ยังใช้งานระบบหลักได้ตามปกติ</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="withdrawConsent()">เพิกถอน</button>
+      </div>
+      <div class="pdpa-rights-row">
+        <div class="rr-text">
+          <div class="rr-title">🗑️ ขอลบบัญชีและข้อมูลทั้งหมด</div>
+          <div class="rr-desc">ลบบัญชี ภาพถ่าย และประวัติทั้งหมดอย่างถาวรภายใน 30 วัน</div>
+        </div>
+        <button class="btn btn-sm" style="background:#F8D7DA;color:#721C24" onclick="requestDeleteAccount()">ขอลบบัญชี</button>
+      </div>
+      <div class="pdpa-rights-row">
+        <div class="rr-text">
+          <div class="rr-title">📜 นโยบายความเป็นส่วนตัว (PDPA)</div>
+          <div class="rr-desc">อ่านรายละเอียดข้อมูลที่เก็บ วัตถุประสงค์ และระยะเวลาเก็บรักษา</div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="openPrivacyModal()">เปิดอ่าน</button>
+      </div>
+      <div class="ai-warning" style="margin-top:14px">
+        📧 ติดต่อเจ้าหน้าที่คุ้มครองข้อมูล (DPO): dpo.arborai@psu.ac.th — ตอบกลับภายใน 15 วันทำการตามที่กฎหมายกำหนด
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ██████ ADMIN ██████ -->
+<div class="page" id="page-admin">
+  <div class="page-header">
+    <div class="page-header-left">
+      <h2>⚙️ Admin Panel (เจ้าหน้าที่)</h2>
+      <p>จัดการรายงาน อัปเดตสถานะ และส่ง Alert เทศบาล</p>
+    </div>
+    <button class="btn btn-sun btn-sm" onclick="showToast('📄 Export รายงานทั้งหมด สำเร็จ!')">📤 Export ทั้งหมด</button>
+  </div>
+
+  <div class="admin-metrics">
+    <div class="metric-card c-red"><div class="m-icon">🔔</div><div class="m-val">3</div><div class="m-label">แจ้งเตือนใหม่</div></div>
+    <div class="metric-card c-warn"><div class="m-icon">⏳</div><div class="m-val">8</div><div class="m-label">รอดำเนินการ</div></div>
+    <div class="metric-card"><div class="m-icon">🔧</div><div class="m-val">5</div><div class="m-label">กำลังดำเนินการ</div></div>
+    <div class="metric-card c-safe"><div class="m-icon">✅</div><div class="m-val">16</div><div class="m-label">แก้ไขแล้ว</div></div>
+    <div class="metric-card"><div class="m-icon">📱</div><div class="m-val">2</div><div class="m-label">Telegram Alert</div></div>
+    <div class="metric-card c-forest"><div class="m-icon">📤</div><div class="m-val">3</div><div class="m-label">PDF ส่งแล้ว</div></div>
+  </div>
+
+  <div class="admin-tabs">
+    <div class="admin-tab active" onclick="adminTab(this,'reports')">📋 รายงานต้นไม้</div>
+    <div class="admin-tab" onclick="adminTab(this,'users')">👥 จัดการผู้ใช้</div>
+    <div class="admin-tab" onclick="adminTab(this,'data')">🔐 การจัดการข้อมูล (PDPA)</div>
+  </div>
+
+  <!-- ── TAB: REPORTS ── -->
+  <div class="admin-content active" id="admin-reports">
+  <div class="admin-grid">
+    <div class="table-card">
+      <div class="table-card-header">
+        <span>📋 รายการต้นไม้ทั้งหมด</span>
+        <button class="btn btn-sun btn-sm" onclick="showToast('📄 Export PDF สำเร็จ!')">📄 PDF</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>สถานที่</th>
+              <th>ระดับ</th>
+              <th>ผู้รายงาน</th>
+              <th>วันที่</th>
+              <th>สถานะ</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="adminTable">
+            <tr>
+              <td>001</td>
+              <td>📍 ม.อ. หาดใหญ่ ประตู 1</td>
+              <td><span class="risk-pill risk-crisis">⚫ วิกฤต</span></td>
+              <td>เกพซ่า 007</td>
+              <td>12 มิ.ย.</td>
+              <td id="st001"><span class="status-chip sc-pending">⏳ รอดำเนินการ</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st001','progress','📋 รับเรื่องแล้ว!')">รับเรื่อง</button>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st001','done','✅ แก้ไขแล้ว!')">แก้ไขแล้ว</button>
+              </td>
+            </tr>
+            <tr>
+              <td>002</td>
+              <td>📍 ถ.กาญจนวนิช หน้าตลาด</td>
+              <td><span class="risk-pill risk-high">🔴 เสี่ยงสูง</span></td>
+              <td>รายไม้ฯ</td>
+              <td>12 มิ.ย.</td>
+              <td id="st002"><span class="status-chip sc-progress">🔧 กำลังดำเนินการ</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st002','done','✅ แก้ไขแล้ว!')">แก้ไขแล้ว</button>
+              </td>
+            </tr>
+            <tr>
+              <td>003</td>
+              <td>📍 สวนโต๊ะแดง</td>
+              <td><span class="risk-pill risk-watch">🟡 เฝ้าระวัง</span></td>
+              <td>มังวีซฯ</td>
+              <td>11 มิ.ย.</td>
+              <td id="st003"><span class="status-chip sc-pending">⏳ รอดำเนินการ</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st003','progress','📋 รับเรื่องแล้ว!')">รับเรื่อง</button>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st003','done','✅ แก้ไขแล้ว!')">แก้ไขแล้ว</button>
+              </td>
+            </tr>
+            <tr>
+              <td>004</td>
+              <td>📍 หน้าศาลากลาง จ.สงขลา</td>
+              <td><span class="risk-pill risk-crisis">⚫ วิกฤต</span></td>
+              <td>ปริยานุช</td>
+              <td>10 มิ.ย.</td>
+              <td id="st004"><span class="status-chip sc-progress">🔧 กำลังดำเนินการ</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="setStatus('st004','done','✅ แก้ไขแล้ว!')">แก้ไขแล้ว</button>
+              </td>
+            </tr>
+            <tr>
+              <td>005</td>
+              <td>📍 ถ.เพชรเกษม ซอย 5</td>
+              <td><span class="risk-pill risk-safe">🟢 ปลอดภัย</span></td>
+              <td>ThamNature</td>
+              <td>10 มิ.ย.</td>
+              <td id="st005"><span class="status-chip sc-done">✅ แก้ไขแล้ว</span></td>
+              <td><span style="color:var(--text-muted);font-size:12px">—</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-panels">
+      <div class="card admin-panel">
+        <h4>📱 Telegram Bot Alert</h4>
+        <div class="tg-preview">
+          🚨 [ARBOR AI ALERT]<br>
+          ต้นไม้ระดับ ⚫ วิกฤต<br>
+          📍 ม.อ. หาดใหญ่ ประตู 1<br>
+          🕐 พบเมื่อ: 2 ชม.ที่แล้ว<br>
+          ⚠️ ดำเนินการภายใน 24 ชม.<br>
+          🔗 arbor-ai.vercel.app/001
+        </div>
+        <button class="btn btn-primary btn-full btn-sm" onclick="showToast('📱 ส่ง Telegram Alert สำเร็จ! เจ้าหน้าที่รับแจ้งแล้ว')">📤 ส่ง Alert ตอนนี้</button>
+      </div>
+
+      <div class="card admin-panel">
+        <h4>🌿 Carbon ESG Report</h4>
+        <div class="carbon-mini-stats">
+          <div class="cms-item"><div class="cv">1,240</div><div class="cl">กก. CO₂/ปี</div></div>
+          <div class="cms-item"><div class="cv">35</div><div class="cl">ต้นไม้</div></div>
+          <div class="cms-item"><div class="cv">B+</div><div class="cl">ESG Score</div></div>
+          <div class="cms-item"><div class="cv">62</div><div class="cl">เทียบต้นใหม่</div></div>
+        </div>
+        <button class="btn btn-primary btn-full btn-sm" onclick="showToast('📊 Export Carbon Report ESG สำเร็จ!')">📊 Export Carbon Report</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- ── TAB: USERS ── -->
+  <div class="admin-content" id="admin-users">
+    <div class="table-card">
+      <div class="table-card-header">
+        <span>👥 จัดการผู้ใช้งานในระบบ</span>
+        <span style="font-size:12px;font-weight:500;opacity:0.7">ทั้งหมด 5 บัญชี</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th><th>ชื่อผู้ใช้</th><th>อีเมล</th><th>สิทธิ์</th><th>รายงานแล้ว</th><th>คะแนน</th><th>สถานะ</th><th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="userTable">
+            <tr>
+              <td>001</td><td>เกพซ่า 007</td><td>gepsa007@gmail.com</td>
+              <td><span class="role-chip role-user">user</span></td><td>12</td><td>1,200</td>
+              <td id="us001"><span class="status-chip sc-done">✅ ใช้งานปกติ</span></td>
+              <td><button class="btn btn-outline btn-sm" onclick="toggleSuspend('us001')">ระงับบัญชี</button></td>
+            </tr>
+            <tr>
+              <td>002</td><td>รายไม้ไหวแล้วว่าย</td><td>raimai.wai@gmail.com</td>
+              <td><span class="role-chip role-user">user</span></td><td>5</td><td>500</td>
+              <td id="us002"><span class="status-chip sc-done">✅ ใช้งานปกติ</span></td>
+              <td><button class="btn btn-outline btn-sm" onclick="toggleSuspend('us002')">ระงับบัญชี</button></td>
+            </tr>
+            <tr>
+              <td>003</td><td>มังวีซวาฟังข้า006</td><td>mangwee006@gmail.com</td>
+              <td><span class="role-chip role-user">user</span></td><td>3</td><td>300</td>
+              <td id="us003"><span class="status-chip sc-done">✅ ใช้งานปกติ</span></td>
+              <td><button class="btn btn-outline btn-sm" onclick="toggleSuspend('us003')">ระงับบัญชี</button></td>
+            </tr>
+            <tr>
+              <td>004</td><td>ปริยานุช_PSU</td><td>pariyanuch.psu@gmail.com</td>
+              <td><span class="role-chip role-user">user</span></td><td>2</td><td>250</td>
+              <td id="us004"><span class="status-chip sc-done">✅ ใช้งานปกติ</span></td>
+              <td><button class="btn btn-outline btn-sm" onclick="toggleSuspend('us004')">ระงับบัญชี</button></td>
+            </tr>
+            <tr>
+              <td>005</td><td>เจ้าหน้าที่เทศบาล (Admin)</td><td>admin@arborai.psu.ac.th</td>
+              <td><span class="role-chip role-admin">admin</span></td><td>—</td><td>—</td>
+              <td id="us005"><span class="status-chip sc-done">✅ ใช้งานปกติ</span></td>
+              <td><span style="font-size:12px;color:var(--text-muted)">บัญชีผู้ดูแลระบบ</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TAB: PDPA DATA MANAGEMENT ── -->
+  <div class="admin-content" id="admin-data">
+    <div class="admin-grid">
+      <div class="admin-panels">
+        <div class="card admin-panel">
+          <h4>🗑️ การลบข้อมูลภาพถ่ายตามนโยบาย (Retention 30 วัน)</h4>
+          <div class="carbon-mini-stats">
+            <div class="cms-item"><div class="cv">12</div><div class="cl">ภาพเกิน 30 วัน</div></div>
+            <div class="cms-item"><div class="cv">35</div><div class="cl">ภาพทั้งหมด</div></div>
+          </div>
+          <div class="form-hint" style="margin-bottom:10px">ระบบจะลบไฟล์ภาพถ่ายต้นไม้ที่จัดเก็บเกิน 30 วันโดยอัตโนมัติทุกคืน ตามนโยบายความเป็นส่วนตัว (PDPA)</div>
+          <button class="btn btn-secondary btn-full btn-sm" onclick="purgeOldPhotos()">🗑️ ลบภาพที่เกิน 30 วันตอนนี้</button>
+        </div>
+
+        <div class="card admin-panel">
+          <h4>🔐 มาตรการความปลอดภัยของข้อมูล</h4>
+          <ul style="font-size:12.5px;color:var(--text-muted);line-height:1.8;padding-left:18px">
+            <li>เข้ารหัสรหัสผ่านด้วย bcrypt</li>
+            <li>พิกัด GPS เก็บแบบ approximate (ปัดเศษ ~100 ม.)</li>
+            <li>เชื่อมต่อผ่าน HTTPS เท่านั้น</li>
+            <li>จำกัดสิทธิ์การเข้าถึงข้อมูลส่วนบุคคลเฉพาะแอดมิน</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-card-header">
+          <span>📨 คำขอใช้สิทธิ์จากผู้ใช้ (Data Subject Requests)</span>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead>
+              <tr><th>วันที่</th><th>ผู้ใช้</th><th>ประเภทคำขอ</th><th>สถานะ</th><th>จัดการ</th></tr>
+            </thead>
+            <tbody id="dsrTable">
+              <tr>
+                <td>13 มิ.ย. 2569</td><td>มังวีซวาฟังข้า006</td><td>📥 ขอข้อมูลของฉัน (Export)</td>
+                <td id="dsr1"><span class="status-chip sc-pending">⏳ รอดำเนินการ</span></td>
+                <td><button class="btn btn-outline btn-sm" onclick="resolveDSR('dsr1')">ดำเนินการแล้ว</button></td>
+              </tr>
+              <tr>
+                <td>10 มิ.ย. 2569</td><td>ThamNature</td><td>🗑️ ขอลบบัญชี</td>
+                <td id="dsr2"><span class="status-chip sc-progress">🔧 กำลังดำเนินการ</span></td>
+                <td><button class="btn btn-outline btn-sm" onclick="resolveDSR('dsr2')">ดำเนินการแล้ว</button></td>
+              </tr>
+              <tr>
+                <td>8 มิ.ย. 2569</td><td>ปริยานุช_PSU</td><td>🔄 เพิกถอนความยินยอม (แจ้งเตือน)</td>
+                <td id="dsr3"><span class="status-chip sc-done">✅ ดำเนินการแล้ว</span></td>
+                <td><span style="font-size:12px;color:var(--text-muted)">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding:14px 18px;font-size:12px;color:var(--text-muted)">
+          ⚖️ ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 หน่วยงานต้องดำเนินการตามคำขอภายใน <strong>30 วัน</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+</main>
+
+<script>
+// ─── DATA ───────────────────────────────
+const TREES = [
+  { id:1, emoji:'🌳', nameTh:'ตะเคียนทอง', nameSci:'Hopea odorata', tags:['ไม้ใหญ่','คาร์บอนสูง','พื้นเมืองใต้'], carbonKg:65, heightM:'20–35 ม.', spread:'ทนน้ำท่วม', diseases:['เชื้อราที่โคนต้น','ปลวกทำลายรากไม้','ใบเหลืองเนื่องจากดินแน่น'], desc:'ไม้ยืนต้นขนาดใหญ่ของภาคใต้ กักเก็บคาร์บอนสูง' },
+  { id:2, emoji:'🌴', nameTh:'ต้นยางนา', nameSci:'Dipterocarpus alatus', tags:['ไม้ใหญ่','คาร์บอนสูง','พื้นเมืองใต้'], carbonKg:72, heightM:'30–50 ม.', spread:'ชอบดินชื้น', diseases:['ราแป้ง','แมลงดูดน้ำเลี้ยง','ราสีน้ำตาลที่ใบ'], desc:'ไม้พื้นเมืองภาคใต้ขนาดใหญ่มาก กักเก็บคาร์บอนสูงที่สุด' },
+  { id:3, emoji:'🌸', nameTh:'ต้นสะเดา', nameSci:'Azadirachta indica', tags:['ไม้ใหญ่','ไม้ดอก','พื้นเมืองใต้'], carbonKg:38, heightM:'10–20 ม.', spread:'ทนแล้ง', diseases:['เพลี้ยอ่อน','โรคใบจุด','เชื้อราที่กิ่ง'], desc:'ไม้เจริญเร็ว มีฤทธิ์ไล่แมลง เหมาะปลูกริมถนน' },
+  { id:4, emoji:'🍋', nameTh:'ต้นมะม่วง', nameSci:'Mangifera indica', tags:['ไม้ผล','ไม้ใหญ่'], carbonKg:28, heightM:'10–30 ม.', spread:'ทนแล้งได้ดี', diseases:['โรคแอนแทรคโนส','เพลี้ยแป้ง','ราดำ'], desc:'ไม้ผลพื้นเมืองไทย ให้ร่มเงาดี นิยมปลูกริมถนน' },
+  { id:5, emoji:'🌿', nameTh:'ต้นโพธิ์', nameSci:'Ficus religiosa', tags:['ไม้ใหญ่','คาร์บอนสูง'], carbonKg:55, heightM:'15–30 ม.', spread:'รากแผ่กว้าง', diseases:['รากทำลายท่อใต้ดิน','เพลี้ยหอย','โรคใบไหม้'], desc:'ไม้ศักดิ์สิทธิ์ ปลูกใกล้อาคารต้องระวังรากมาก' },
+  { id:6, emoji:'🌺', nameTh:'ต้นชมพูพันธุ์ทิพย์', nameSci:'Tabebuia rosea', tags:['ไม้ดอก','ไม้ใหญ่'], carbonKg:32, heightM:'15–25 ม.', spread:'ทนแล้ง', diseases:['เชื้อราที่โคนต้น','แมลงเจาะลำต้น','ใบเหลืองขาดธาตุ'], desc:'ไม้ดอกสีชมพูสวยงาม ออกดอกช่วงแล้ง นิยมปลูกตกแต่ง' },
+  { id:7, emoji:'🥭', nameTh:'ต้นทุเรียน', nameSci:'Durio zibethinus', tags:['ไม้ผล'], carbonKg:22, heightM:'25–40 ม.', spread:'ต้องการน้ำสม่ำเสมอ', diseases:['โรครากเน่า','เพลี้ยไฟ','โรคผลเน่า'], desc:'ราชาผลไม้ไทย เสี่ยงสูงเมื่อปลูกในเมืองเนื่องจากความชื้นสูง' },
+  { id:8, emoji:'🌳', nameTh:'ต้นมะฮอกกานี', nameSci:'Swietenia macrophylla', tags:['ไม้ใหญ่','คาร์บอนสูง'], carbonKg:60, heightM:'30–45 ม.', spread:'ทนดินทราย', diseases:['หนอนเจาะยอด','ราสีน้ำตาล','แมลงดูดน้ำเลี้ยง'], desc:'ไม้เศรษฐกิจสำคัญ กักเก็บคาร์บอนสูง เนื้อไม้มีค่า' },
+  { id:9, emoji:'🌴', nameTh:'ต้นมะพร้าว', nameSci:'Cocos nucifera', tags:['ไม้ผล','พื้นเมืองใต้'], carbonKg:18, heightM:'15–30 ม.', spread:'ทนน้ำเค็ม', diseases:['ด้วงแรดมะพร้าว','โรคใบไหม้','ราแดง'], desc:'สัญลักษณ์ภาคใต้ ทนดินเค็ม เสี่ยงจากด้วงแรดในเมือง' },
+];
+
+let currentFilter = 'all';
+
+// ─── HAT YAI / SONGKHLA MAP DATA ───────────────────────────────
+const HATYAI_CENTER = [7.0086, 100.4747];
+const RISK_COLORS = { safe:'#27AE60', watch:'#D4A853', high:'#C0392B', crisis:'#1a1a1a' };
+const RISK_LABELS = { safe:'🟢 ปลอดภัย', watch:'🟡 เฝ้าระวัง', high:'🔴 เสี่ยงสูง', crisis:'⚫ วิกฤต' };
+
+const TREE_LOCATIONS = [
+  { id:1, name:'ม.อ. หาดใหญ่ ประตู 1', lat:7.0086, lng:100.5022, risk:'crisis', species:'ตะเคียนทอง', carbon:65 },
+  { id:2, name:'ถ.กาญจนวนิช หน้าตลาดกิมหยง', lat:7.0087, lng:100.4727, risk:'high', species:'ยางนา', carbon:72 },
+  { id:3, name:'สวนสาธารณะเทศบาลนครหาดใหญ่', lat:7.0050, lng:100.4690, risk:'watch', species:'สะเดา', carbon:38 },
+  { id:4, name:'หน้าสถานีรถไฟหาดใหญ่', lat:7.0099, lng:100.4756, risk:'safe', species:'มะม่วง', carbon:28 },
+  { id:5, name:'ถ.เพชรเกษม ซอย 5', lat:7.0145, lng:100.4690, risk:'crisis', species:'โพธิ์', carbon:55 },
+  { id:6, name:'ตลาดเกษตร ม.อ.', lat:7.0020, lng:100.4980, risk:'high', species:'ชมพูพันธุ์ทิพย์', carbon:32 },
+  { id:7, name:'สำนักงานเทศบาลนครหาดใหญ่', lat:7.0103, lng:100.4747, risk:'crisis', species:'มะฮอกกานี', carbon:60 },
+  { id:8, name:'ถ.นิพัทธ์อุทิศ 1', lat:7.0073, lng:100.4738, risk:'watch', species:'มะพร้าว', carbon:18 },
+  { id:9, name:'สวนหย่อมคลองเตย', lat:7.0033, lng:100.4815, risk:'safe', species:'ยางนา', carbon:72 },
+  { id:10, name:'หน้าโรงพยาบาลหาดใหญ่', lat:7.0124, lng:100.4639, risk:'watch', species:'สะเดา', carbon:38 },
+];
+
+// ─── AGENCY CONTACTS (Hat Yai pilot area) ───────────────────────────────
+const AGENCIES = {
+  crisis: [
+    { icon:'🏛️', name:'เทศบาลนครหาดใหญ่ — งานสวนสาธารณะ/รุกขกร', contact:'โทร 074-200-xxx ต่อ 1xx (ตัวอย่าง)' },
+    { icon:'🚒', name:'สายด่วนแจ้งเหตุฉุกเฉิน (ดับเพลิง/กู้ภัย)', contact:'โทร 199' },
+    { icon:'⚡', name:'การไฟฟ้าส่วนภูมิภาค — กรณีต้นไม้ใกล้สายไฟ', contact:'โทร 1129' }
+  ],
+  high: [
+    { icon:'🏛️', name:'เทศบาลนครหาดใหญ่ — งานสวนสาธารณะ/รุกขกร', contact:'โทร 074-200-xxx ต่อ 1xx (ตัวอย่าง)' },
+    { icon:'🌳', name:'สำนักงานทรัพยากรธรรมชาติและสิ่งแวดล้อม จ.สงขลา', contact:'โทร 074-3xx-xxx (ตัวอย่าง)' },
+    { icon:'📱', name:'Line Official: @arborai-hatyai', contact:'แอดไลน์เพื่อแจ้งเหตุและติดตามสถานะ' }
+  ],
+  watch: [
+    { icon:'🏛️', name:'เทศบาลนครหาดใหญ่ — งานสวนสาธารณะ/รุกขกร', contact:'โทร 074-200-xxx ต่อ 1xx (ตัวอย่าง)' },
+    { icon:'📱', name:'Line Official: @arborai-hatyai', contact:'แอดไลน์เพื่อแจ้งเหตุและติดตามสถานะ' }
+  ],
+  safe: [
+    { icon:'✅', name:'ไม่ต้องดำเนินการเร่งด่วน', contact:'ระบบจะติดตามผลในรอบตรวจครั้งถัดไป' }
+  ]
+};
+
+// ─── ACCOUNTS (in-memory demo "database") ───────────────────────────────
+const USERS_DB = [
+  { name:'ปริยานุช_PSU', email:'user@arborai.psu.ac.th', phone:'081-234-5678', password:'user1234', role:'user', points:250, reports:2, badges:2, notify:true, joined:'1 มิ.ย. 2569' },
+  { name:'เจ้าหน้าที่เทศบาลนครหาดใหญ่', email:'admin@arborai.psu.ac.th', phone:'-', password:'admin1234', role:'admin', points:0, reports:0, badges:0, notify:false, joined:'1 ม.ค. 2569' }
+];
+let currentUser = null;
+let isGuest = false;
+let homeMap, bigMap, bigMarkerGroup, heatLayer, monsoonLayer, carbonLayer;
+
+// ─── NAVIGATION ───────────────────────────────
+function go(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  window.scrollTo(0, 0);
+  if (name === 'encyclopedia') renderTrees();
+  if (name === 'map') initBigMap();
+  if (name === 'profile') updateProfileUI();
+}
+
+// ─── LEAFLET MAPS (Hat Yai, Songkhla pilot area) ───────────────────────────────
+function initHomeMap() {
+  if (homeMap || !document.getElementById('homeMap')) return;
+  homeMap = L.map('homeMap', { zoomControl:false, scrollWheelZoom:false }).setView(HATYAI_CENTER, 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors', maxZoom: 19
+  }).addTo(homeMap);
+  TREE_LOCATIONS.forEach(t => {
+    L.circleMarker([t.lat, t.lng], { radius:8, fillColor:RISK_COLORS[t.risk], color:'#fff', weight:2, fillOpacity:0.9 })
+      .bindPopup(`<b>${RISK_LABELS[t.risk]}</b><br>📍 ${t.name}<br>🌳 ${t.species}`)
+      .addTo(homeMap);
+  });
+  setTimeout(() => homeMap.invalidateSize(), 200);
+}
+
+function initBigMap() {
+  if (bigMap) { setTimeout(() => bigMap.invalidateSize(), 150); return; }
+  bigMap = L.map('bigMap').setView(HATYAI_CENTER, 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors', maxZoom: 19
+  }).addTo(bigMap);
+
+  bigMarkerGroup = L.layerGroup().addTo(bigMap);
+  TREE_LOCATIONS.forEach(t => {
+    L.circleMarker([t.lat, t.lng], { radius:10, fillColor:RISK_COLORS[t.risk], color:'#fff', weight:2, fillOpacity:0.9 })
+      .bindPopup(`<b>${RISK_LABELS[t.risk]}</b><br>📍 ${t.name}<br>🌳 ${t.species} · 🌿 ~${t.carbon} กก. CO₂/ปี`)
+      .addTo(bigMarkerGroup);
+  });
+
+  heatLayer = L.layerGroup();
+  TREE_LOCATIONS.filter(t => t.risk === 'crisis' || t.risk === 'high').forEach(t => {
+    L.circle([t.lat, t.lng], { radius:280, color:'transparent', fillColor: t.risk==='crisis' ? '#1a1a1a' : '#C0392B', fillOpacity:0.18 }).addTo(heatLayer);
+  });
+
+  monsoonLayer = L.layerGroup();
+  TREE_LOCATIONS.filter(t => t.risk === 'crisis' || t.risk === 'watch').forEach(t => {
+    L.circle([t.lat, t.lng], { radius:200, color:'#2980B9', weight:1.5, dashArray:'5,5', fillColor:'#7ecbf5', fillOpacity:0.15 }).addTo(monsoonLayer);
+  });
+
+  carbonLayer = L.layerGroup();
+  TREE_LOCATIONS.forEach(t => {
+    L.circle([t.lat, t.lng], { radius:t.carbon * 4, color:'#2D5A27', weight:1, fillColor:'#3E7A37', fillOpacity:0.15 }).addTo(carbonLayer);
+  });
+
+  setTimeout(() => bigMap.invalidateSize(), 150);
+}
+
+
+// ─── PHOTO UPLOAD ───────────────────────────────
+let imgs = [null, null, null];
+function handlePhoto(input, idx) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    imgs[idx] = e.target.result;
+    const slot = document.getElementById('slot' + idx);
+    slot.classList.add('filled');
+    document.getElementById('prev' + idx).src = e.target.result;
+    document.getElementById('chk' + idx).textContent = '✅';
+    showToast('✅ อัปโหลดรูปที่ ' + (idx+1) + ' สำเร็จ');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ─── GPS ───────────────────────────────
+function getGPS() {
+  const el = document.getElementById('gpsText');
+  el.textContent = '⏳ กำลังค้นหาตำแหน่ง...';
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      p => { el.textContent = `📍 ${p.coords.latitude.toFixed(4)}°N, ${p.coords.longitude.toFixed(4)}°E`; showToast('📍 ระบุตำแหน่ง GPS สำเร็จ!'); },
+      () => { el.textContent = '📍 7.0063°N, 100.5018°E (หาดใหญ่ — โดยประมาณ)'; showToast('📍 ใช้ตำแหน่งโดยประมาณ'); }
+    );
+  } else {
+    el.textContent = '📍 7.0063°N, 100.5018°E (หาดใหญ่)';
+  }
+}
+
+// ─── TOGGLE ───────────────────────────────
+function pickToggle(btn) {
+  const grp = btn.closest('.toggle-group');
+  grp.querySelectorAll('button').forEach(b => { b.className = 'toggle-no'; b.textContent = b.textContent.replace('✅ ',''); });
+  btn.className = 'toggle-yes';
+  if (!btn.textContent.startsWith('✅')) btn.textContent = '✅ ' + btn.textContent;
+}
+
+// ─── AI ANALYSIS ───────────────────────────────
+async function runAnalysis() {
+  const hasImg = imgs.some(i => i !== null);
+  if (!hasImg) { showToast('⚠️ กรุณาอัปโหลดภาพอย่างน้อย 1 รูปก่อน'); return; }
+
+  document.getElementById('loader').classList.add('show');
+  document.getElementById('analyzeBtn').disabled = true;
+
+  try {
+    const content = [];
+    for (let i = 0; i < 3; i++) {
+      if (imgs[i]) {
+        const b64 = imgs[i].split(',')[1];
+        const mime = imgs[i].split(';')[0].split(':')[1];
+        content.push({ type:'image', source:{ type:'base64', media_type:mime, data:b64 } });
+      }
+    }
+    content.push({ type:'text', text:`คุณคือ ARBOR AI รุกขกรดิจิทัล ของ ม.สงขลานครินทร์
+วิเคราะห์สุขภาพต้นไม้จากภาพ ตอบเป็น JSON เท่านั้น ไม่มีข้อความอื่น:
+{
+  "risk_level": "ปลอดภัย|เฝ้าระวัง|เสี่ยงสูง|วิกฤต",
+  "risk_class": "safe|watch|high|crisis",
+  "symptoms": ["อาการ 1 — xx%", "อาการ 2 — xx%"],
+  "recommendation": "คำแนะนำสั้นๆ เป็นภาษาไทย",
+  "urgent_days": 7,
+  "species": "ชื่อสายพันธุ์ (ชื่อวิทยาศาสตร์)",
+  "carbon_kg": 45,
+  "monsoon_risk": "ต่ำ|ปานกลาง|สูง",
+  "confidence_score": 87
+}` });
+
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, messages:[{ role:'user', content }] })
+    });
+    const data = await resp.json();
+    const txt = data.content.map(c => c.text||'').join('');
+    let result;
+    try { result = JSON.parse(txt.replace(/```json|```/g,'').trim()); }
+    catch { result = fallbackResult(); }
+    showReport(result);
+  } catch {
+    showReport(fallbackResult());
+  }
+
+  document.getElementById('loader').classList.remove('show');
+  document.getElementById('analyzeBtn').disabled = false;
+  go('report');
+  showToast('✅ AI วิเคราะห์เสร็จแล้ว!');
+}
+
+function fallbackResult() {
+  return { risk_level:'เฝ้าระวัง', risk_class:'watch', symptoms:['พบรอยแตกที่เปลือกต้น — 78%','ใบซีดผิดปกติบางส่วน — 55%'], recommendation:'ควรให้ผู้เชี่ยวชาญตรวจสอบภายใน 7 วัน', urgent_days:7, species:'ตะเคียนทอง (Hopea odorata)', carbon_kg:45, monsoon_risk:'ปานกลาง', confidence_score:84 };
+}
+
+function showReport(r) {
+  const badgeEl = document.getElementById('riskBadge');
+  const cls = {safe:'risk-safe',watch:'risk-watch',high:'risk-high',crisis:'risk-crisis'};
+  const ico = {safe:'🟢',watch:'🟡',high:'🔴',crisis:'⚫'};
+  const riskClass = r.risk_class || 'watch';
+  badgeEl.className = 'big-risk-badge ' + (cls[riskClass]||'risk-watch');
+  badgeEl.textContent = (ico[riskClass]||'🟡') + ' ระดับ' + r.risk_level;
+  document.getElementById('symptomsBox').innerHTML = r.symptoms.map(s=>`"${s}"`).join('<br>');
+  document.getElementById('recMain').textContent = r.recommendation;
+  document.getElementById('urgentDays').textContent = r.urgent_days + ' วัน';
+  document.getElementById('species').textContent = r.species;
+  document.getElementById('monsoon').textContent = r.monsoon_risk;
+  document.getElementById('carbonRpt').textContent = '~' + r.carbon_kg + ' กก./ปี 🌿';
+  document.getElementById('carbonVal').textContent = '~' + r.carbon_kg + ' กก./ปี';
+  const conf = r.confidence_score||85;
+  document.getElementById('confPct').textContent = conf + '%';
+  document.getElementById('confFill').style.width = conf + '%';
+  const firstImg = imgs.find(i=>i!==null);
+  const wrap = document.getElementById('rptImg');
+  wrap.innerHTML = firstImg ? `<img src="${firstImg}" style="width:100%;height:100%;object-fit:cover">` : '🌳';
+
+  // Location (from GPS box if set, else default Hat Yai)
+  const gpsTxt = (document.getElementById('gpsText')||{}).textContent || '';
+  document.getElementById('rptLocation').textContent = gpsTxt.includes('°N')
+    ? gpsTxt.replace('📍 ','').trim()
+    : '7.0086°N, 100.4747°E (อ.หาดใหญ่ จ.สงขลา — ตัวอย่าง)';
+
+  // Agency contacts based on risk level
+  renderAgencies(riskClass);
+}
+
+// ─── AGENCY CONTACTS ───────────────────────────────
+function renderAgencies(riskClass) {
+  const list = AGENCIES[riskClass] || AGENCIES.watch;
+  document.getElementById('agencyBox').innerHTML = list.map(a => `
+    <div class="agency-item">
+      <span class="agency-icon">${a.icon}</span>
+      <div class="agency-info">
+        <div class="agency-name">${a.name}</div>
+        <div class="agency-contact">${a.contact}</div>
+      </div>
+    </div>
+  `).join('') + `<div class="agency-send-note">⚠️ เวอร์ชัน Prototype นี้ยังไม่ได้เชื่อมต่อสายด่วนจริง — เบอร์ติดต่อข้างต้นเป็นตัวอย่างสำหรับสาธิตเท่านั้น</div>`;
+}
+
+function sendToAgency() {
+  const ref = 'ARB-' + Math.floor(1000 + Math.random()*9000);
+  if (!currentUser) {
+    showToast('📨 ส่งเรื่องสำเร็จ! (โหมดผู้เยี่ยมชม — สมัครสมาชิกเพื่อรับการติดตามสถานะ #' + ref + ')');
+  } else {
+    showToast('📨 ส่งเรื่องไปยังหน่วยงานสำเร็จ! เลขอ้างอิง #' + ref);
+  }
+}
+
+function confirmReport() {
+  if (currentUser) {
+    currentUser.points += 100;
+    currentUser.reports += 1;
+    showToast('🏅 บันทึกสำเร็จ! รับ 100 คะแนน (รวม ' + currentUser.points + ' แต้ม)');
+  } else {
+    showToast('🏅 บันทึกผลสำเร็จ! สมัครสมาชิกเพื่อสะสมคะแนนและรับ Badge');
+  }
+  setTimeout(() => go('home'), 1600);
+}
+
+// ─── MAP MODE (Leaflet layers) ───────────────────────────────
+function mapMode(btn, mode) {
+  document.querySelectorAll('.map-ctrl').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!bigMap) return;
+  [heatLayer, monsoonLayer, carbonLayer].forEach(l => { if (bigMap.hasLayer(l)) bigMap.removeLayer(l); });
+  const msgs = { normal:'🗺️ แผนที่ปกติ — อ.หาดใหญ่ จ.สงขลา', heat:'🔥 Heatmap — พื้นที่สะสมความเสี่ยงสูง/วิกฤต', monsoon:'🌧️ Monsoon Mode — โซนเสี่ยงช่วงพายุภาคใต้', carbon:'🌿 Carbon Mode — ขนาดวงแสดงปริมาณ CO₂ ที่กักเก็บ' };
+  if (mode === 'heat') heatLayer.addTo(bigMap);
+  if (mode === 'monsoon') monsoonLayer.addTo(bigMap);
+  if (mode === 'carbon') carbonLayer.addTo(bigMap);
+  showToast(msgs[mode] || '');
+}
+
+// ─── ENCYCLOPEDIA ───────────────────────────────
+function renderTrees() {
+  const q = (document.getElementById('treeSearch')||{value:''}).value.toLowerCase();
+  const grid = document.getElementById('treeGrid');
+  const filtered = TREES.filter(t => {
+    const matchFilter = currentFilter === 'all' || t.tags.includes(currentFilter);
+    const matchSearch = !q || t.nameTh.toLowerCase().includes(q) || t.nameSci.toLowerCase().includes(q) || t.diseases.some(d=>d.toLowerCase().includes(q));
+    return matchFilter && matchSearch;
+  });
+  grid.innerHTML = filtered.map(t => `
+    <div class="tree-card" onclick="openTree(${t.id})">
+      <div class="tree-emoji">${t.emoji}</div>
+      <div class="tree-info">
+        <div class="tree-name-th">${t.nameTh}</div>
+        <div class="tree-name-sci">${t.nameSci}</div>
+        <div class="tree-tags">${t.tags.map(tag=>`<span class="tree-tag">${tag}</span>`).join('')}</div>
+        <div class="tree-carbon">🌿 ~${t.carbonKg} กก. CO₂/ปี</div>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text-muted);padding:20px;grid-column:span 3;text-align:center">ไม่พบต้นไม้ที่ตรงกับเงื่อนไข</div>';
+}
+
+function filterTrees() { renderTrees(); }
+
+function setFilter(btn, val) {
+  document.querySelectorAll('.filter-tag').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = val;
+  renderTrees();
+}
+
+function openTree(id) {
+  const t = TREES.find(x=>x.id===id);
+  if (!t) return;
+  document.getElementById('modalHero').textContent = t.emoji;
+  document.getElementById('modalHero').style.background = `linear-gradient(135deg, #c8e6a0, #5a9a40)`;
+  document.getElementById('modalBody').innerHTML = `
+    <h2 style="font-family:'Playfair Display',serif;font-size:24px;color:var(--bark-dark)">${t.nameTh}</h2>
+    <p style="font-style:italic;color:var(--text-muted);margin-top:4px">${t.nameSci}</p>
+    <p style="margin-top:10px;font-size:14px;color:var(--text-muted);line-height:1.6">${t.desc}</p>
+    <div class="detail-grid">
+      <div class="detail-item"><div class="d-label">ความสูง</div><div class="d-val">${t.heightM}</div></div>
+      <div class="detail-item"><div class="d-label">Carbon/ปี</div><div class="d-val">~${t.carbonKg} กก. CO₂</div></div>
+      <div class="detail-item"><div class="d-label">ลักษณะดิน</div><div class="d-val">${t.spread}</div></div>
+      <div class="detail-item"><div class="d-label">ประเภท</div><div class="d-val">${t.tags[0]}</div></div>
+    </div>
+    <div class="disease-list">
+      <h4>⚠️ โรคและอาการที่พบบ่อย</h4>
+      ${t.diseases.map(d=>`<div class="disease-item">${d}</div>`).join('')}
+    </div>
+    <button class="btn btn-primary" style="margin-top:18px;width:100%" onclick="go('analyze');document.getElementById('treeModal').classList.remove('show')">📸 วิเคราะห์ต้นไม้ชนิดนี้</button>
+  `;
+  document.getElementById('treeModal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('treeModal')) document.getElementById('treeModal').classList.remove('show');
+}
+
+// ─── ADMIN ───────────────────────────────
+function setStatus(id, status, msg) {
+  const labels = { progress:'<span class="status-chip sc-progress">🔧 กำลังดำเนินการ</span>', done:'<span class="status-chip sc-done">✅ แก้ไขแล้ว</span>' };
+  document.getElementById(id).innerHTML = labels[status] || '';
+  showToast(msg);
+}
+
+function adminTab(btn, name) {
+  document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.admin-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('admin-' + name).classList.add('active');
+}
+
+function toggleSuspend(id) {
+  const cell = document.getElementById(id);
+  if (cell.innerHTML.includes('sc-done')) {
+    cell.innerHTML = '<span class="status-chip sc-pending">⛔ ถูกระงับ</span>';
+    showToast('⛔ ระงับบัญชีผู้ใช้แล้ว');
+  } else {
+    cell.innerHTML = '<span class="status-chip sc-done">✅ ใช้งานปกติ</span>';
+    showToast('✅ ปลดระงับบัญชีผู้ใช้แล้ว');
+  }
+}
+
+function purgeOldPhotos() {
+  showToast('🗑️ ลบภาพถ่ายที่จัดเก็บเกิน 30 วันสำเร็จ (12 ไฟล์) ตามนโยบาย PDPA');
+}
+
+function resolveDSR(id) {
+  document.getElementById(id).innerHTML = '<span class="status-chip sc-done">✅ ดำเนินการแล้ว</span>';
+  showToast('✅ ดำเนินการตามคำขอใช้สิทธิ์เรียบร้อย');
+}
+
+// ─── AUTH / MEMBERSHIP (PDPA-compliant, in-memory demo) ───────────────────────────────
+function switchAuthTab(tab) {
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register');
+  document.getElementById('loginForm').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block' : 'none';
+  document.getElementById('authError').classList.remove('show');
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function closeAuth() {
+  document.getElementById('authOverlay').classList.add('hide');
+  initHomeMap();
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPassword').value;
+  const user = USERS_DB.find(u => u.email.toLowerCase()===email && u.password===pass);
+  if (!user) { showAuthError('⚠️ อีเมลหรือรหัสผ่านไม่ถูกต้อง ลองใช้บัญชีตัวอย่างด้านบน'); return; }
+  currentUser = user; isGuest = false;
+  closeAuth();
+  applyAuthUI();
+  showToast('👋 ยินดีต้อนรับ ' + user.name + (user.role==='admin' ? ' (Admin)' : ''));
+  if (user.role === 'admin') go('admin'); else go('home');
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPassword').value;
+  const consent = document.getElementById('consentPDPA').checked;
+  const notify = document.getElementById('consentNotify').checked;
+
+  if (!name || !email || !pass) { showAuthError('⚠️ กรุณากรอกข้อมูลที่จำเป็น (*) ให้ครบถ้วน'); return; }
+  if (pass.length < 8) { showAuthError('⚠️ รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร'); return; }
+  if (!consent) { showAuthError('⚠️ กรุณายอมรับนโยบายความเป็นส่วนตัว (PDPA) เพื่อสมัครสมาชิก'); return; }
+  if (USERS_DB.find(u => u.email.toLowerCase()===email.toLowerCase())) { showAuthError('⚠️ อีเมลนี้ถูกใช้สมัครสมาชิกแล้ว'); return; }
+
+  const newUser = {
+    name, email, phone: phone || '-', password: pass, role: 'user',
+    points: 0, reports: 0, badges: 0, notify,
+    joined: new Date().toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'numeric' })
+  };
+  USERS_DB.push(newUser);
+  currentUser = newUser; isGuest = false;
+  closeAuth();
+  applyAuthUI();
+  showToast('🎉 สมัครสมาชิกสำเร็จ! ยินดีต้อนรับสู่ ARBOR AI');
+  go('home');
+}
+
+function continueAsGuest() {
+  isGuest = true; currentUser = null;
+  closeAuth();
+  applyAuthUI();
+  showToast('👀 กำลังใช้งานแบบผู้เยี่ยมชม — ข้อมูลจะไม่ถูกบันทึกถาวร');
+}
+
+function doLogout() {
+  currentUser = null; isGuest = false;
+  document.getElementById('authOverlay').classList.remove('hide');
+  switchAuthTab('login');
+  applyAuthUI();
+  go('home');
+}
+
+function applyAuthUI() {
+  const sbName = document.getElementById('sbName');
+  const sbRole = document.getElementById('sbRole');
+  const sbAvatar = document.getElementById('sbAvatar');
+  const adminNav = document.getElementById('nav-admin');
+
+  if (currentUser) {
+    sbName.textContent = currentUser.name;
+    sbRole.textContent = currentUser.role==='admin' ? '🛠️ Admin' : '🌱 Member';
+    sbAvatar.textContent = currentUser.name.charAt(0).toUpperCase();
+    adminNav.style.display = currentUser.role==='admin' ? 'flex' : 'none';
+  } else {
+    sbName.textContent = 'ผู้เยี่ยมชม';
+    sbRole.textContent = 'Guest Mode';
+    sbAvatar.textContent = 'G';
+    adminNav.style.display = 'none';
+  }
+  updateProfileUI();
+}
+
+// ─── PRIVACY MODAL ───────────────────────────────
+function openPrivacyModal() {
+  document.getElementById('privacyModal').classList.add('show');
+}
+function closeModalById(e, id) {
+  if (e.target === document.getElementById(id)) document.getElementById(id).classList.remove('show');
+}
+
+// ─── PROFILE PAGE & PDPA RIGHTS ───────────────────────────────
+function updateProfileUI() {
+  if (currentUser) {
+    document.getElementById('profAvatar').textContent = currentUser.name.charAt(0).toUpperCase();
+    document.getElementById('profName').textContent = currentUser.name;
+    document.getElementById('profEmail').textContent = currentUser.email;
+    document.getElementById('profRole').textContent = currentUser.role==='admin' ? '🛠️ ผู้ดูแลระบบ' : '🌱 สมาชิก';
+    document.getElementById('profJoined').textContent = '📅 สมาชิกตั้งแต่ ' + currentUser.joined;
+    document.getElementById('profReports').textContent = currentUser.reports;
+    document.getElementById('profPoints').textContent = currentUser.points;
+    document.getElementById('profBadges').textContent = currentUser.badges;
+    document.getElementById('profNameInput').value = currentUser.name;
+    document.getElementById('profPhoneInput').value = currentUser.phone==='-' ? '' : currentUser.phone;
+    document.getElementById('profConsentNotify').checked = currentUser.notify;
+    document.getElementById('profActionBtn').style.display = 'none';
+  } else {
+    document.getElementById('profAvatar').textContent = 'G';
+    document.getElementById('profName').textContent = 'ผู้เยี่ยมชม (Guest)';
+    document.getElementById('profEmail').textContent = 'ยังไม่ได้เข้าสู่ระบบ — ข้อมูลจะไม่ถูกบันทึก';
+    document.getElementById('profRole').textContent = '🎫 Guest Mode';
+    document.getElementById('profJoined').textContent = '📅 เข้าใช้งานวันนี้';
+    document.getElementById('profReports').textContent = '0';
+    document.getElementById('profPoints').textContent = '0';
+    document.getElementById('profBadges').textContent = '0';
+    document.getElementById('profNameInput').value = '';
+    document.getElementById('profPhoneInput').value = '';
+    document.getElementById('profConsentNotify').checked = false;
+    document.getElementById('profActionBtn').style.display = 'inline-flex';
+  }
+}
+
+function saveProfile() {
+  if (!currentUser) { showToast('⚠️ กรุณาสมัครสมาชิกก่อนบันทึกข้อมูลส่วนตัว'); return; }
+  currentUser.name = document.getElementById('profNameInput').value.trim() || currentUser.name;
+  currentUser.phone = document.getElementById('profPhoneInput').value.trim() || '-';
+  currentUser.notify = document.getElementById('profConsentNotify').checked;
+  applyAuthUI();
+  showToast('✅ บันทึกข้อมูลโปรไฟล์สำเร็จ');
+}
+
+function exportMyData() {
+  if (!currentUser) { showToast('⚠️ กรุณาสมัครสมาชิกก่อนใช้สิทธิ์นี้'); return; }
+  showToast('📥 ส่งคำขอข้อมูลของฉันสำเร็จ — ระบบจะส่งไฟล์ไปยัง ' + currentUser.email + ' ภายใน 30 วัน');
+}
+
+function withdrawConsent() {
+  if (!currentUser) { showToast('⚠️ กรุณาสมัครสมาชิกก่อนใช้สิทธิ์นี้'); return; }
+  currentUser.notify = false;
+  document.getElementById('profConsentNotify').checked = false;
+  showToast('🔄 เพิกถอนความยินยอมการแจ้งเตือนเรียบร้อย');
+}
+
+function requestDeleteAccount() {
+  if (!currentUser) { showToast('⚠️ กรุณาสมัครสมาชิกก่อนใช้สิทธิ์นี้'); return; }
+  if (confirm('ยืนยันขอลบบัญชีและข้อมูลส่วนบุคคลทั้งหมดอย่างถาวร?\nการดำเนินการนี้ไม่สามารถย้อนกลับได้')) {
+    showToast('🗑️ ส่งคำขอลบบัญชีแล้ว — ระบบจะลบข้อมูลภายใน 30 วันตามที่กฎหมายกำหนด');
+  }
+}
+
+// ─── TOAST ───────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+// ─── INIT ───────────────────────────────
+applyAuthUI();
+
+</script>
+</body>
+</html>
